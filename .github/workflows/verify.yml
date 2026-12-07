@@ -1,0 +1,36 @@
+name: Verify Lean 4 & Zero-Float SymPy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lean4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build Lean 4 library and audit axioms
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean -DwarningAsError=true AuditAxioms.lean
+
+  sympy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SymPy and pytest
+        run: pip install sympy pytest
+      - name: Run zero-float AST audit and pytest verification suite
+        run: |
+          python scripts/verify_quantum_metrology_geometry.py
+          pytest -v

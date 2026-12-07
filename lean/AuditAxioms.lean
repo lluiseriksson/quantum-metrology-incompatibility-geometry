@@ -1,0 +1,30 @@
+import QuantumMetrologyGeometry
+
+open QuantumMetrologyGeometry
+
+#print axioms cauchy_schwarz_list
+#print axioms spectral_asymmetry_monotone_bound
+#print axioms spectral_incompatibility_weighted_list
+#print axioms qubit_purity_kappa_identity
+#print axioms isotropic_state_kappa_identity
+#print axioms odd_parameter_holevo_parity_ceiling
+#print axioms gill_massar_cauchy_schwarz_list
+#print axioms mixed_full_tomography_advantage
+#print axioms pure_full_tomography_zero_advantage
+#print axioms bloch_ball_separable_holevo_sandwich
+#print axioms fujiwara_imai_erasure_sos
+#print axioms fujiwara_imai_dephasing_sos
+#print axioms fujiwara_imai_depolarizing_sos
+#print axioms fujiwara_imai_depolarizing_pq_identity
+#print axioms fujiwara_imai_ad_n1_phase_separation
+#print axioms fujiwara_imai_ad_kkt_sos_and_n4
+#print axioms fujiwara_imai_sql_dominance_all_channels
+#print axioms depolarizing_no_ancilla_variance_bound
+#print axioms depolarizing_primal_cauchy_schwarz_opt
+#print axioms depolarizing_dual_symmetric_cancellation
+#print axioms depolarizing_dual_gram_and_norms
+#print axioms bell_state_strict_suboptimality_identity
+#print axioms balanced_ancilla_d_fold_advantage
+#print axioms qfi_wy_entrywise_sandwich
+#print axioms qfi_variance_spectral_ceiling
+#print axioms luo_gap_collapse_and_mandelstam_tamm

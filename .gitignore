@@ -1,0 +1,13 @@
+lean/.lake/
+__pycache__/
+.pytest_cache/
+*.pyc
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.toc
+manuscript/*.fdb_latexmk
+manuscript/*.fls
+manuscript/*.synctex.gz
+manuscript/*.bbl
+manuscript/*.blg

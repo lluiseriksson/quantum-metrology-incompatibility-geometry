@@ -1,0 +1,700 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage{url}
+\DeclareUrlCommand{\code}{\ttfamily\small}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\ImPart}{\operatorname{Im}}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\braket}[2]{\langle #1|#2\rangle}
+\newcommand{\ketbra}[2]{|#1\rangle\langle #2|}
+\newcommand{\norm}[1]{\|#1\|}
+\newcommand{\abs}[1]{|#1|}
+
+\title{\textbf{Exact Multiparameter Quantum Metrology, Spectral Incompatibility Ceilings, and Finite-$N$ Channel-Extension Geometry}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \href{mailto:editor@airr.science}{\texttt{editor@airr.science}}}
+\date{December 7, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish five exact, non-asymptotic theorems unifying multiparameter measurement incompatibility, finite-copy noisy channel metrology, ancilla-assisted depolarizing estimation, and spectral quantum speed limits.
+First, for any $d$-dimensional state $\rho$ with extreme eigenvalues $p_{\max} \ge p_{\min} \ge 0$ and spectral asymmetry $\kappa(\rho) := (p_{\max} - p_{\min})/(p_{\max} + p_{\min}) \in [0,1]$, we prove the universal spectral ceiling $R(\rho) \le \kappa(\rho)$ on Carollo's quantumness measure, yielding the refined Holevo--SLD hierarchy $1 \le C_H(W)/C_{\mathrm{SLD}}(W) \le 1 + \kappa(\rho)$ and, for every odd parameter count $p = 2k+1$ under canonical weight $W = J_Q$, the strict parity bound $C_H(J_Q)/C_{\mathrm{SLD}}(J_Q) \le 1 + \frac{p-1}{p}\kappa(\rho) \le 2 - \frac{1}{p} < 2$, saturated identically by $D$-invariant models.
+Second, combining the Gill--Massar trade-off with the spectral incompatibility ceiling proves a universal lower bound on single-copy versus collective estimation separation and establishes an exact $(d+1)$-versus-$1$ full-tomography dichotomy: maximally mixed full tomography ($p = d^2 - 1$) exhibits an exact $(d+1)$-fold collective advantage attained by any complex projective $2$-design POVM, whereas pure-state full tomography on $\mathbb{C}\mathbb{P}^{d-1}$ ($p = 2(d-1)$) exhibits strictly zero collective advantage ($1\times$) for every $d \ge 2$, explicitly saturated by a $2$-basis Householder projective POVM.
+Third, exact analytical optimization of the Fujiwara--Imai channel-extension functional yields four unified closed-form finite-$N$ QFI upper bounds for erasure, dephasing, qubit depolarizing, and amplitude damping channels, capturing the exact Heisenberg-to-SQL transition and proving via convex KKT duality an exact $N=1$ versus $N \ge 2$ phase transition for amplitude damping with exact denominator cancellation $F_Q(\mathrm{AD}_\gamma^{\otimes 4}) \le 16(1-\gamma)$ at $N=4$.
+Fourth, for $d$-dimensional depolarizing metrology with any binary-spectrum generator $H_{k,\ell} = \frac{1}{2}P_k - \frac{1}{2}P_\ell$ ($k+\ell=d$), we derive the exact all-$s$, all-$(k,\ell)$ ancilla-assisted QFI law $F_Q^{\mathrm{anc},*} = 4dk\ell s^2/(\sqrt{\ell A} + \sqrt{k B})^2$ via a matching five-line minimal-$d^2$-Kraus Fujiwara--Imai dual, and prove the closed-form deficit identity $4dk\ell s^2\bigl(F_Q(\ket{\Phi_d})^{-1} - (F_Q^{\mathrm{anc},*})^{-1}\bigr) = (\sqrt{kA} - \sqrt{\ell B})^2 \ge 0$, proving strict suboptimality of the maximally entangled Bell state $\ket{\Phi_d}$ whenever $k \ne \ell$.
+Fifth, we refine Luo's factor-two QFI--Wigner--Yanase sandwich to $4\bigl(1 + \sqrt{1 - \kappa(\rho)^2}\bigr) I_{1/2}(\rho,H) \le F_Q(\rho,H) \le \min\bigl(8 I_{1/2}(\rho,H),\, 4\kappa(\rho)^2 \Var_\rho(H)\bigr)$, collapsing Luo's gap to zero as $\kappa \to 0^+$ and yielding the strictly tightened unitary speed limit $T \ge \arccos\sqrt{F(\rho_0,\rho_T)}/(\kappa(\rho_0)\Delta H_{\mathrm{std}}(\rho_0))$.
+All 26 core algebraic theorems are machine-checked in standalone zero-Mathlib Lean~4.36.0 (\texttt{0 sorry}, core axioms only) alongside a zero-float SymPy verification suite.
+\end{abstract}
+
+\section{Introduction and Summary of Results}
+
+Quantum estimation theory governs the ultimate precision achievable when inferring classical parameters $\theta = (\theta_1,\dots,\theta_p) \in \mathbb{R}^p$ encoded into a quantum state family $\rho_\theta \in \mathcal{D}(\mathbb{C}^d)$ or quantum channel family $\Lambda_\theta$~\cite{Helstrom1976,Holevo1982,BraunsteinCaves1994,DemkowiczDobrzanski2020}. Unlike single-parameter estimation, where the symmetric logarithmic derivative (SLD) quantum Cram\'er--Rao bound is always locally attainable by projective measurements, multiparameter estimation confronts a fundamental geometric obstacle: the SLD operators $\{L_\mu\}_{\mu=1}^p$ generally fail to commute on the support of $\rho_\theta$. The resulting incompatibility splits quantum metrology into three distinct operational tiers: the SLD bound $C_{\mathrm{SLD}}(W)$, the Holevo Cram\'er--Rao bound $C_H(W)$ attainable asymptotically by collective measurements on $\rho_\theta^{\otimes n}$~\cite{Holevo1982,HayashiMatsumoto2008,Albarelli2019}, and the single-copy separable (Nagaoka--Hayashi / Gill--Massar) bound $C_{\mathrm{sep}}^*(W)$ restricted to individual measurements~\cite{GillMassar2000,Conlon2021}.
+
+Parallel to multiparameter incompatibility, noisy channel metrology seeks sharp non-asymptotic precision limits for $N$ parallel channel uses $\Lambda_\varphi^{\otimes N}$ with arbitrary entangled probes and ancillas~\cite{FujiwaraImai2008,Escher2011,DemkowiczDobrzanski2012,Kolodynski2013}. While asymptotic Standard Quantum Limit (SQL) coefficients $\lim_{N\to\infty} F_Q(\Lambda_\varphi^{\otimes N})/N$ and semidefinite-programming (SDP) numerical bounds are widely known, exact closed-form non-asymptotic finite-$N$ formulas across the four canonical noise channels, exact global ancilla-assisted laws for unbalanced qudit generators, and spectral-asymmetry refinements of both incompatibility bounds and Wigner--Yanase / Mandelstam--Tamm relations have remained fragmented.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the five exact non-asymptotic theorems established in this work, their governing invariants, exact saturation protocols, and machine-verification artifacts.}
+\label{tab:summary}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{2.15cm}
+  >{\raggedright\arraybackslash}p{5.55cm}
+  >{\raggedright\arraybackslash}p{4.05cm}
+  >{\raggedright\arraybackslash}p{2.65cm}@{}}
+\toprule
+\textbf{Result} & \textbf{Exact Formula / Inequality} & \textbf{Exact Saturation / Regime} & \textbf{Verification} \\
+\midrule
+Theorem~\ref{thm:spectral-incomp} (Sec.~\ref{sec:incomp}) &
+$R(\rho) \le \kappa(\rho) = \frac{p_{\max}-p_{\min}}{p_{\max}+p_{\min}}$; odd $p$: $\frac{C_H(J_Q)}{C_{\mathrm{SLD}}(J_Q)} \le 1 + \frac{p-1}{p}\kappa(\rho) \le 2 - \frac{1}{p}$ &
+Extreme-level $(\sigma_x,\sigma_y)$ pair; $D$-invariant $k$-pair + diagonal model &
+Lean Thms 1--6; SymPy \code{thm_2_1} \\
+\addlinespace[4pt]
+Theorem~\ref{thm:tomo-dichotomy} (Sec.~\ref{sec:tomography}) &
+Mixed ($p=d^2{-}1$): $\frac{C_{\mathrm{sep}}^*(J_Q)}{C_H(J_Q)} = d+1$; Pure ($p=2(d{-}1)$): $\frac{C_{\mathrm{sep}}^*(J_Q)}{C_H(J_Q)} = 1$; Bloch ball: $\frac{9}{3+2r}$ &
+Any complex projective $2$-design (mixed); $2$-basis Householder POVM (pure, $\forall d \ge 2$) &
+Lean Thms 7--10; SymPy \code{thm_3_1} \\
+\addlinespace[4pt]
+Theorem~\ref{thm:finite-n} (Sec.~\ref{sec:finite-n}) &
+Erasure $\frac{N^2(1-\epsilon)}{1+(N-1)\epsilon}$; Dephasing $\frac{N^2 r^2}{1+(N-1)(1-r^2)}$; Depol.\ $\frac{2Ns^2(N(1+s)+1-s)}{1+3s^2+N(1-s)(1+3s)}$; AD ($N{\ge}2$) $\frac{4N^2(1-\gamma)}{4+(N-4)\gamma}$ &
+Exact $N{=}1$, Heisenberg $N^2$, SQL limits; AD KKT $\tau{=}\frac{N-2}{2(N-1)}$; $N{=}4$: $16(1{-}\gamma)$ &
+Lean Thms 11--17; SymPy \code{thm_4_1} \\
+\addlinespace[4pt]
+Theorem~\ref{thm:ancilla-depol} (Sec.~\ref{sec:ancilla-depol}) &
+$F_Q^{\mathrm{anc},*}(H_{k,\ell}) = \frac{4dk\ell s^2}{(\sqrt{\ell A}+\sqrt{kB})^2}$; Bell deficit $4dk\ell s^2(\frac{1}{F_Q(\Phi_d)} - \frac{1}{F_Q^{\mathrm{anc},*}}) = (\sqrt{kA}-\sqrt{\ell B})^2$ &
+Non-maximally-entangled $p^* = \frac{\sqrt{kB}}{\sqrt{\ell A}+\sqrt{kB}}$; exact $d^2$-Kraus Gram dual &
+Lean Thms 18--23; SymPy \code{thm_5_1} \\
+\addlinespace[4pt]
+Theorem~\ref{thm:qfi-wy-mt} (Sec.~\ref{sec:qfi-wy}) &
+$4(1+\sqrt{1-\kappa^2}) I_{1/2} \le F_Q \le \min(8 I_{1/2}, 4\kappa^2\Var)$; $T \ge \frac{\arccos\sqrt{F(\rho_0,\rho_T)}}{\kappa(\rho_0)\Delta H_{\mathrm{std}}}$ &
+Luo gap collapses as $4(1-\sqrt{1-\kappa^2})\to 0$; exact on every mixed qubit &
+Lean Thms 24--26; SymPy \code{thm_6_1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The central unifying quantity running through Sections~\ref{sec:incomp}, \ref{sec:tomography}, and~\ref{sec:qfi-wy} is the \emph{spectral asymmetry}
+\begin{equation}
+\kappa(\rho) \;:=\; \frac{p_{\max}(\rho) - p_{\min}(\rho)}{p_{\max}(\rho) + p_{\min}(\rho)} \;\in\; [0, 1],
+\label{eq:kappa-def}
+\end{equation}
+where $p_{\max}(\rho) \ge p_{\min}(\rho) \ge 0$ denote the largest and smallest eigenvalues of $\rho \in \mathcal{D}(\mathbb{C}^d)$ ($d \ge 2$). The invariant $\kappa(\rho)$ vanishes uniquely at the maximally mixed state $I_d/d$ and equals $1$ whenever $\rho$ is rank-deficient (in particular, for every pure state). Table~\ref{tab:summary} summarizes all five master theorems together with their saturation protocols and formal verification certificates.
+
+\section{Exact Spectral Incompatibility Ceiling and Odd-Parameter Holevo--SLD Parity}
+\label{sec:incomp}
+
+Let $\{\rho_\theta\}_{\theta \in \Theta} \subset \mathcal{D}(\mathbb{C}^d)$ ($d \ge 2$) be a smooth $p$-parameter quantum statistical model around a reference state $\rho = \rho_{\theta_0}$ with spectral decomposition $\rho = \sum_{j=1}^d p_j \ketbra{j}{j}$ ($p_{\max} = p_1 \ge \dots \ge p_d = p_{\min} \ge 0$). The SLD operators $L_\mu = L_\mu^\dagger$ solve $\partial_\mu \rho = \frac{1}{2}(\rho L_\mu + L_\mu \rho)$, uniquely determining the SLD quantum Fisher information matrix (QFIM) $J_{Q,\mu\nu} := \frac{1}{2}\Tr(\rho\{L_\mu, L_\nu\})$ and the real skew-symmetric Uhlmann curvature matrix $D_{\mu\nu} := \frac{1}{2i}\Tr(\rho[L_\mu, L_\nu])$. Whenever $J_Q \succ 0$, Carollo, Spagnolo, Dubkov, and Valenti~\cite{Carollo2019} defined the quantumness measure
+\begin{equation}
+R(\rho) \;:=\; \norm{i J_Q^{-1/2} D J_Q^{-1/2}}_\infty \;\in\; [0, 1],
+\label{eq:carollo-R}
+\end{equation}
+proving $1 \le C_H(W)/C_{\mathrm{SLD}}(W) \le 1 + R(\rho) \le 2$ for every positive definite weight matrix $W \succ 0$, where $C_{\mathrm{SLD}}(W) := \Tr(W J_Q^{-1})$ and
+\begin{equation}
+C_H(W) \;:=\; \min_{X \in \mathcal{X}_u} \Bigl\{ \Tr\bigl(W \RePart Z(X)\bigr) + \norm{\sqrt{W}\,\ImPart Z(X)\,\sqrt{W}}_1 \Bigr\},
+\label{eq:holevo-def}
+\end{equation}
+with $Z(X)_{\mu\nu} := \Tr(\rho X_\mu X_\nu)$ and $\mathcal{X}_u := \{X = (X_1,\dots,X_p) : X_\mu = X_\mu^\dagger,\ \Tr((\partial_\nu\rho) X_\mu) = \delta_{\mu\nu}\}$.
+
+\begin{theorem}[Spectral Incompatibility Ceiling and Odd-Parameter Parity Bound]
+\label{thm:spectral-incomp}
+Let $\rho \in \mathcal{D}(\mathbb{C}^d)$ ($d \ge 2$) have extreme eigenvalues $p_{\max} \ge p_{\min} \ge 0$ and spectral asymmetry $\kappa(\rho) = (p_{\max} - p_{\min})/(p_{\max} + p_{\min})$. For every $p$-parameter model at $\rho$ with nonsingular QFIM $J_Q \succ 0$:
+\begin{enumerate}
+\item[(a)] \textbf{Exact Spectral Ceiling on Quantumness:}
+\begin{equation}
+R(\rho) \;=\; \norm{i J_Q^{-1/2} D J_Q^{-1/2}}_\infty \;\le\; \kappa(\rho) \;=\; \frac{p_{\max} - p_{\min}}{p_{\max} + p_{\min}}.
+\label{eq:R-le-kappa}
+\end{equation}
+Equality holds identically for every $\rho$ with $p_{\max} > p_{\min}$ on the $2$-parameter unitary model generated by $(H_1, H_2) = \bigl(\frac{1}{2}\sigma_x^{(\max,\min)},\, \frac{1}{2}\sigma_y^{(\max,\min)}\bigr)$ acting on the extreme-eigenvalue $2$-plane $\mathrm{span}\{\ket{1}, \ket{d}\}$. In particular, for any qubit of purity $P = \Tr(\rho^2)$, $R(\rho) \le \sqrt{2P - 1}$; for any $d$-dimensional isotropic state $\rho_v = v\ketbra{\psi}{\psi} + (1-v)I_d/d$ ($v \in [0,1]$), $R(\rho_v) \le \frac{dv}{(d-2)v + 2}$.
+\item[(b)] \textbf{Spectral-Coupled and Odd-Parameter Canonical Holevo Ceilings:} For every weight matrix $W \succ 0$,
+\begin{equation}
+1 \;\le\; \frac{C_H(W)}{C_{\mathrm{SLD}}(W)} \;\le\; 1 + R(\rho) \;\le\; 1 + \kappa(\rho) \;=\; \frac{2 p_{\max}}{p_{\max} + p_{\min}}.
+\label{eq:holevo-W-kappa}
+\end{equation}
+Under the canonical weight $W = J_Q$ (where $C_{\mathrm{SLD}}(J_Q) = p$),
+\begin{equation}
+\frac{C_H(J_Q)}{C_{\mathrm{SLD}}(J_Q)} \;\le\; 1 + \frac{1}{p}\norm{i J_Q^{-1/2} D J_Q^{-1/2}}_1 \;\le\; 1 + \frac{2\lfloor p/2 \rfloor}{p}\,\kappa(\rho).
+\label{eq:holevo-canonical-kappa}
+\end{equation}
+Consequently, for \textbf{every odd parameter count} $p = 2k+1$ ($k \ge 1$), the Holevo--SLD ratio obeys the strict parity ceiling
+\begin{equation}
+\frac{C_H(J_Q)}{C_{\mathrm{SLD}}(J_Q)} \;\le\; 1 + \frac{p-1}{p}\,\kappa(\rho) \;\le\; 2 - \frac{1}{p} \;<\; 2.
+\label{eq:odd-parity-ceiling}
+\end{equation}
+Moreover, for every $k \ge 1$ and every $\kappa \in [0, 1)$, the bound $1 + \frac{p-1}{p}\kappa$ is attained with exact equality by a $D$-invariant block-diagonal model of dimension $d = 2k$, and approaches $2 - 1/p$ as $\kappa \to 1^-$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} For any $j, k \in \{1,\dots,d\}$ with $p_j + p_k > 0$, the identity
+\begin{equation}
+(p_{\max} - p_{\min})(p_j + p_k) - (p_j - p_k)(p_{\max} + p_{\min}) = 2\bigl[p_{\max}(p_k - p_{\min}) + p_{\min}(p_{\max} - p_j)\bigr] \ge 0
+\label{eq:spectral-mono-id}
+\end{equation}
+and its symmetric counterpart swapping $j \leftrightarrow k$ yield $\abs{p_j - p_k} \le \kappa(\rho)(p_j + p_k)$ entrywise (formally verified in Lean Theorem~\code{spectral_asymmetry_monotone_bound}). Let $u, v \in \mathbb{R}^p$ be arbitrary real vectors and set the Hermitian combinations $A := \sum_\mu u_\mu L_\mu$ and $B := \sum_\nu v_\nu L_\nu$. Expanding in the eigenbasis of $\rho$,
+\begin{align*}
+\abs{u^T D v} &= \left|\frac{1}{2i}\sum_{j,k} (p_j - p_k) A_{jk} B_{kj}\right|
+\le \frac{1}{2}\sum_{j,k} \abs{p_j - p_k}\,\abs{A_{jk}}\,\abs{B_{kj}} \\
+&\le \frac{\kappa(\rho)}{2}\sum_{j,k} (p_j + p_k)\,\abs{A_{jk}}\,\abs{B_{kj}} \\
+&\le \kappa(\rho)\left(\frac{1}{2}\sum_{j,k}(p_j+p_k)\abs{A_{jk}}^2\right)^{1/2}\left(\frac{1}{2}\sum_{j,k}(p_j+p_k)\abs{B_{jk}}^2\right)^{1/2}
+= \kappa(\rho)\sqrt{u^T J_Q u}\,\sqrt{v^T J_Q v},
+\end{align*}
+where the last step applies Cauchy--Schwarz (note terms with $p_j = p_k = 0$ vanish identically). Substituting $\tilde{u} = J_Q^{1/2} u$ and $\tilde{v} = J_Q^{1/2} v$ yields $\abs{\tilde{u}^T A_{\mathrm{skew}} \tilde{v}} \le \kappa(\rho)\norm{\tilde{u}}_2\norm{\tilde{v}}_2$ for the real skew-symmetric matrix $A_{\mathrm{skew}} := J_Q^{-1/2} D J_Q^{-1/2}$. By the real Schur decomposition of a skew-symmetric matrix, the operator norm $\norm{i A_{\mathrm{skew}}}_\infty$ equals $\max_{\norm{\tilde{u}}_2=\norm{\tilde{v}}_2=1,\ \tilde{u},\tilde{v}\in\mathbb{R}^p}\abs{\tilde{u}^T A_{\mathrm{skew}} \tilde{v}}$, establishing~\eqref{eq:R-le-kappa}.
+
+For saturation, take $H_1 = \frac{1}{2}(\ketbra{1}{d}+\ketbra{d}{1})$ and $H_2 = \frac{i}{2}(\ketbra{d}{1}-\ketbra{1}{d})$. Direct computation gives $\partial_1\rho = -i[H_1,\rho] = \frac{i}{2}(p_{\max}-p_{\min})(\ketbra{1}{d}-\ketbra{d}{1})$, so $L_1 = \kappa(\rho)\,\sigma_y^{(1,d)}$ and similarly $L_2 = -\kappa(\rho)\,\sigma_x^{(1,d)}$. Hence $J_Q = \frac{(p_{\max}-p_{\min})^2}{p_{\max}+p_{\min}} I_2$ and $D = \frac{(p_{\max}-p_{\min})^3}{(p_{\max}+p_{\min})^2}\bigl(\begin{smallmatrix}0 & -1\\ 1 & 0\end{smallmatrix}\bigr)$, giving $i J_Q^{-1/2} D J_Q^{-1/2} = \kappa(\rho)\sigma_y$ with eigenvalues $\pm\kappa(\rho)$, so $R(\rho) = \kappa(\rho)$. For a qubit with eigenvalues $(1 \pm r)/2$, $P = (1+r^2)/2$ gives $\kappa = r = \sqrt{2P-1}$; for an isotropic state, $p_{\max} = v + (1-v)/d$ and $p_{\min} = (1-v)/d$ give $\kappa(\rho_v) = dv/((d-2)v + 2)$.
+
+\emph{Part (b).} Evaluating~\eqref{eq:holevo-def} at the locally unbiased SLD choice $X^{\mathrm{SLD}}_\mu := \sum_\nu (J_Q^{-1})_{\mu\nu} L_\nu$ yields $Z(X^{\mathrm{SLD}}) = J_Q^{-1} + i J_Q^{-1} D J_Q^{-1}$, so
+\[
+C_H(W) \;\le\; \Tr(W J_Q^{-1}) + \norm{\sqrt{W} J_Q^{-1} D J_Q^{-1} \sqrt{W}}_1.
+\]
+Setting $S := \sqrt{W} J_Q^{-1/2}$ and decomposing the Hermitian matrix $K := i J_Q^{-1/2} D J_Q^{-1/2} = K_+ - K_-$ into positive and negative parts ($K_\pm \succeq 0$, $K_+ + K_- = \abs{K} \preceq R(\rho) I_p$), triangle inequality gives $\norm{S K S^\dagger}_1 \le \Tr(S K_+ S^\dagger) + \Tr(S K_- S^\dagger) = \Tr(S\abs{K}S^\dagger) \le R(\rho)\Tr(S S^\dagger) = R(\rho)\Tr(W J_Q^{-1})$. Combined with part~(a), this proves~\eqref{eq:holevo-W-kappa}. For $W = J_Q$, $S = I_p$ and $C_H(J_Q) \le p + \norm{K}_1$. Since $K = i A_{\mathrm{skew}}$ is purely imaginary Hermitian, its nonzero eigenvalues occur in opposite-sign pairs $\pm\sigma_1,\dots,\pm\sigma_r$ with $2r \le 2\lfloor p/2 \rfloor$ and $0 \le \sigma_m \le R(\rho) \le \kappa(\rho)$. Summing gives $\norm{K}_1 = 2\sum_{m=1}^r \sigma_m \le 2\lfloor p/2 \rfloor \kappa(\rho)$, establishing~\eqref{eq:holevo-canonical-kappa} and~\eqref{eq:odd-parity-ceiling}.
+
+To verify exact saturation for every odd $p = 2k+1$ ($k \ge 1$) and $\kappa = r \in [0, 1)$, let $\rho = \frac{1}{k}\bigoplus_{m=1}^k \frac{I_2 + r Z}{2} \in \mathcal{D}(\mathbb{C}^{2k})$, with $p_{\max} = \frac{1+r}{2k}$, $p_{\min} = \frac{1-r}{2k}$, so $\kappa(\rho) = r$. Define the $2k+1$ tangent derivatives $\partial_{2m-1}\rho = \frac{1}{2k} X^{(m)}$, $\partial_{2m}\rho = \frac{1}{2k} Y^{(m)}$ ($m=1,\dots,k$), and $\partial_{2k+1}\rho = \frac{1}{2k} Z^{(1)}$ on block $1$. The exact SLDs are $L_{2m-1} = X^{(m)}$, $L_{2m} = Y^{(m)}$, and $L_{2k+1} = (Z^{(1)} - r P^{(1)})/(1 - r^2)$ (where $P^{(1)}$ projects onto block $1$). The commutation superoperator $\mathcal{D}_\rho$ defined by $\frac{1}{2}\{\rho, \mathcal{D}_\rho(A)\} = i[\rho, A]$ satisfies $\mathcal{D}_\rho(X^{(m)}) = r Y^{(m)}$, $\mathcal{D}_\rho(Y^{(m)}) = -r X^{(m)}$, and $\mathcal{D}_\rho(L_{2k+1}) = 0$, so $\mathrm{span}\{L_\mu\}$ is $\mathcal{D}_\rho$-invariant. By Holevo's $D$-invariance theorem~\cite{Holevo1982,DemkowiczDobrzanski2020}, $X^{\mathrm{SLD}}$ is the exact global minimizer of $C_H(W)$ for every $W \succ 0$; direct evaluation gives $i J_Q^{-1/2} D J_Q^{-1/2} = (\bigoplus_{m=1}^k r\sigma_y) \oplus (0)$, hence $C_H(J_Q)/C_{\mathrm{SLD}}(J_Q) = 1 + \frac{2k}{2k+1} r = 1 + \frac{p-1}{p}\kappa(\rho)$.
+\end{proof}
+
+\section{Single-Copy Gill--Massar vs.\ Collective Holevo Separation and Full-Tomography Dichotomy}
+\label{sec:tomography}
+
+Under separable (single-copy) measurements, any POVM $M = \{E_\omega\}$ yielding a nonsingular classical Fisher information matrix $I_M \succ 0$ obeys the Gill--Massar inequality~\cite{GillMassar2000}:
+\begin{equation}
+\Tr\bigl(J_Q^{-1} I_M\bigr) \;\le\; d - 1,
+\label{eq:gill-massar}
+\end{equation}
+which holds for all full-rank states $\rho \in \mathcal{D}(\mathbb{C}^d)$ as well as for pure states $\ketbra{\psi}{\psi}$ on $\mathbb{C}\mathbb{P}^{d-1}$. Defining the optimal single-copy separable Cram\'er--Rao cost $C_{\mathrm{sep}}^*(W) := \inf_{M:\, I_M \succ 0} \Tr(W I_M^{-1})$, we obtain a sharp global separation between collective and single-copy precision.
+
+\begin{theorem}[Collective Advantage Floor and $(d+1)$-vs.-$1$ Full-Tomography Dichotomy]
+\label{thm:tomo-dichotomy}
+Let $d \ge 2$ and let $\rho \in \mathcal{D}(\mathbb{C}^d)$ be a $p$-parameter model with nonsingular $J_Q \succ 0$.
+\begin{enumerate}
+\item[(a)] \textbf{Universal Canonical Collective-Advantage Floor:}
+\begin{equation}
+C_{\mathrm{sep}}^*(J_Q) \;\ge\; \frac{p^2}{d - 1},
+\qquad\text{and}\qquad
+\frac{C_{\mathrm{sep}}^*(J_Q)}{C_H(J_Q)} \;\ge\; \frac{p}{(d - 1)\Bigl(1 + \frac{2\lfloor p/2 \rfloor}{p}\,\kappa(\rho)\Bigr)}.
+\label{eq:collective-floor}
+\end{equation}
+\item[(b)] \textbf{Exact $(d+1)$-vs.-$1$ Full-Tomography Dichotomy:}
+\begin{itemize}
+\item \emph{Maximally mixed full tomography} ($\rho = I_d/d$, $p = d^2 - 1$, $\kappa(\rho) = 0$):
+\[
+C_H(J_Q) = d^2 - 1, \qquad C_{\mathrm{sep}}^*(J_Q) = (d+1)(d^2 - 1), \qquad \frac{C_{\mathrm{sep}}^*(J_Q)}{C_H(J_Q)} = d + 1.
+\]
+The upper bound $I_M = \frac{1}{d+1} J_Q$ is attained identically for every $d \ge 2$ by any complex projective $2$-design POVM (e.g., $d+1$ mutually unbiased bases whenever $d$ is a prime power).
+\item \emph{Pure-state full tomography} ($\rho = \ketbra{\psi}{\psi} \in \mathbb{C}\mathbb{P}^{d-1}$, $p = 2(d-1)$, $\kappa(\rho) = 1$):
+\[
+C_H(J_Q) = 4(d - 1), \qquad C_{\mathrm{sep}}^*(J_Q) = 4(d - 1), \qquad \frac{C_{\mathrm{sep}}^*(J_Q)}{C_H(J_Q)} = 1 \qquad (\forall d \ge 2).
+\]
+Hence collective measurements provide \textbf{strictly zero advantage} for local full pure-state tomography in every dimension $d \ge 2$. Moreover, $I_M = \frac{1}{2} J_Q$ is attained explicitly for every $d \ge 2$ by the $2$-basis Householder projective POVM consisting of $\frac{1}{2}\ketbra{u_m}{u_m}$ and $\frac{1}{2} U_i\ketbra{u_m}{u_m}U_i^\dagger$ ($m = 0,\dots,d-1$).
+\item \emph{Exact $d=2$ Bloch-ball interpolation} ($\rho_r = \frac{I + r Z}{2}$, $p=3$, $r \in (0,1)$):
+\begin{align*}
+C_{\mathrm{SLD}}(J_Q) &= 3, & C_H(J_Q) &= 3 + 2r, & C_{\mathrm{sep}}^*(J_Q) &= C_{\mathrm{NH}}(J_Q) = 9,
+\end{align*}
+yielding the exact separation ratio $C_{\mathrm{sep}}^*(J_Q)/C_H(J_Q) = \frac{9}{3 + 2r} \in \bigl(\tfrac{9}{5}, 3\bigr)$.
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} For any POVM $M$ with $I_M \succ 0$, let $A := J_Q^{-1/2} I_M J_Q^{-1/2} \succ 0$ with eigenvalues $\lambda_1,\dots,\lambda_p > 0$. By Cauchy--Schwarz, $p^2 = \bigl(\sum_{\mu=1}^p \sqrt{\lambda_\mu}\cdot \lambda_\mu^{-1/2}\bigr)^2 \le \bigl(\sum_\mu \lambda_\mu\bigr)\bigl(\sum_\mu \lambda_\mu^{-1}\bigr) = \Tr(J_Q^{-1} I_M)\Tr(J_Q I_M^{-1})$. Applying~\eqref{eq:gill-massar} gives $\Tr(J_Q I_M^{-1}) \ge p^2/(d-1)$, and dividing by Theorem~\ref{thm:spectral-incomp}(b) yields~\eqref{eq:collective-floor}.
+
+\emph{Part (b).} For $\rho = I_d/d$ and $p = d^2 - 1$, pick an orthogonal traceless Hermitian basis $\{T_a\}_{a=1}^{d^2-1}$ normalized to $\Tr(T_a T_b) = d\delta_{ab}$ with $\partial_a\rho = T_a/d$. Then $L_a = T_a$, $J_Q = I_{d^2-1}$, and $D = 0$, so $C_H(J_Q) = C_{\mathrm{SLD}}(J_Q) = d^2 - 1$, while part~(a) gives $C_{\mathrm{sep}}^*(J_Q) \ge (d^2-1)^2/(d-1) = (d+1)(d^2-1)$. Conversely, let $\{w_\alpha \ketbra{\phi_\alpha}{\phi_\alpha}\}$ be any complex projective $2$-design (so $\sum_\alpha w_\alpha = 1$, $\sum_\alpha w_\alpha \ketbra{\phi_\alpha}{\phi_\alpha} = I_d/d$, and $\sum_\alpha w_\alpha \ketbra{\phi_\alpha}{\phi_\alpha}^{\otimes 2} = \frac{I+\mathbb{F}}{d(d+1)}$, where $\mathbb{F}$ is the swap operator). Setting $E_\alpha := d w_\alpha \ketbra{\phi_\alpha}{\phi_\alpha}$ defines a valid POVM ($\sum_\alpha E_\alpha = I_d$) with $p_\alpha = \Tr(\rho E_\alpha) = w_\alpha$ and $\partial_a p_\alpha = w_\alpha \bra{\phi_\alpha} T_a \ket{\phi_\alpha}$. Hence
+\[
+I_{M,ab} = \sum_\alpha \frac{w_\alpha^2 \bra{\phi_\alpha} T_a \ket{\phi_\alpha}\bra{\phi_\alpha} T_b \ket{\phi_\alpha}}{w_\alpha}
+= \Tr\!\left((T_a \otimes T_b)\frac{I + \mathbb{F}}{d(d+1)}\right) = \frac{\Tr(T_a T_b)}{d(d+1)} = \frac{1}{d+1} J_{Q,ab},
+\]
+yielding $\Tr(J_Q I_M^{-1}) = (d+1)(d^2-1)$.
+
+For pure-state full tomography at $\ket{\psi} = \ket{0} \in \mathbb{C}^d$, parameterize the state with $p = 2(d-1)$ real coordinates as
+\[
+\ket{\psi(x,y)} = \sqrt{1 - \sum_{a=1}^{d-1}(x_a^2 + y_a^2)}\,\ket{0} + \sum_{a=1}^{d-1}(x_a + i y_a)\ket{a}.
+\]
+At $x = y = 0$, $\partial_{x_a}\rho = \ketbra{a}{0}+\ketbra{0}{a}$ and $\partial_{y_a}\rho = i(\ketbra{a}{0}-\ketbra{0}{a})$, with SLDs $L_{x_a} = 2\partial_{x_a}\rho$ and $L_{y_a} = 2\partial_{y_a}\rho$, yielding $J_Q = 4 I_{2(d-1)}$ and $i J_Q^{-1/2} D J_Q^{-1/2} = \bigoplus_{a=1}^{d-1} \sigma_y$, whose trace norm is $2(d-1)$. Local unbiasedness $2\RePart\braket{\partial_\nu\psi}{X_\mu\psi} = \delta_{\mu\nu}$ uniquely fixes the orthogonal projection $\Pi_\perp X_\mu \ket{0}$ because $\dim_{\mathbb{R}}\ket{0}^\perp = 2(d-1) = p$; adding a parallel shift $c_\mu \ket{0}$ adds $c c^T \succeq 0$ to $\RePart Z(X)$ without changing $\ImPart Z(X)$. Thus $X^{\mathrm{SLD}}$ is the unique minimizer of~\eqref{eq:holevo-def} (consistent with Matsumoto~\cite{Matsumoto2002}), proving the exact equality $C_H(J_Q) = 2(d-1) + 2(d-1) = 4(d-1)$. By~\eqref{eq:gill-massar}, $C_{\mathrm{sep}}^*(J_Q) \ge (2(d-1))^2/(d-1) = 4(d-1)$.
+
+To construct an explicit attaining POVM for \emph{every} $d \ge 2$, let $O \in O(d)$ be the real Householder reflection mapping $\ket{0}$ to $\frac{1}{\sqrt{d}}\sum_{j=0}^{d-1}\ket{j}$, with columns $\ket{u_m} := O\ket{m} \in \mathbb{R}^d$ satisfying $\braket{0}{u_m} = \frac{1}{\sqrt{d}}$ for all $m = 0,\dots,d-1$, and define the diagonal phase unitary $U_i := \ketbra{0}{0} + i\sum_{a=1}^{d-1}\ketbra{a}{a}$ and rotated basis $\ket{v_m} := U_i\ket{u_m}$. Consider the $50/50$ randomized projective POVM $E_m^{(R)} := \frac{1}{2}\ketbra{u_m}{u_m}$, $E_m^{(I)} := \frac{1}{2}\ketbra{v_m}{v_m}$ ($2d$ outcomes). At $\ket{0}$, every outcome has probability $p_m^{(R)} = p_m^{(I)} = \frac{1}{2}\braket{0}{u_m}^2 = \frac{1}{2d} > 0$. For the real basis, $\partial_{y_a} p_m^{(R)} = 0$ and $\partial_{x_a} p_m^{(R)} = \braket{0}{u_m}\braket{a}{u_m}$, so the denominator $\braket{0}{u_m}^2$ cancels identically:
+\[
+\bigl(I_M^{(R)}\bigr)_{x_a, x_b} = \sum_{m=0}^{d-1} \frac{\braket{0}{u_m}^2\braket{a}{u_m}\braket{b}{u_m}}{\frac{1}{2}\braket{0}{u_m}^2} = 2\sum_{m=0}^{d-1}\braket{a}{u_m}\braket{u_m}{b} = 2\delta_{ab}.
+\]
+Similarly, for the phase-shifted basis, $\partial_{x_a} p_m^{(I)} = 0$ and $\partial_{y_a} p_m^{(I)} = \braket{0}{u_m}\braket{a}{u_m}$, giving $(I_M^{(I)})_{y_a, y_b} = 2\delta_{ab}$. Summing both halves yields $I_M = 2 I_{2(d-1)} = \frac{1}{2} J_Q$, hence $\Tr(J_Q^{-1} I_M) = d - 1$ and $\Tr(J_Q I_M^{-1}) = 4(d-1) = C_H(J_Q)$.
+
+Finally, for the $3$-parameter Bloch ball $\rho_r = (I + r Z)/2$, $L_x = X$, $L_y = Y$, $L_z = (Z - r I)/(1-r^2)$ span all traceless Hermitian operators, giving exact $J_Q = \mathrm{diag}(1, 1, (1-r^2)^{-1})$, $C_H(J_Q) = 3 + 2r$ (by $D$-invariance), and uniform $\{X, Y, Z\}$ projective measurements achieve $I_M = \frac{1}{3} J_Q$ identically for all $r \in (0,1)$, saturating $C_{\mathrm{sep}}^*(J_Q) = C_{\mathrm{NH}}(J_Q) = 9$.
+\end{proof}
+
+\section{Exact Finite-\texorpdfstring{$N$}{N} Fujiwara--Imai Channel-Extension Laws}
+\label{sec:finite-n}
+
+Consider $N \ge 1$ parallel uses of a phase-encoding noisy qubit channel $\Lambda_\varphi(\rho) = \mathcal{N}(e^{-i\varphi Z/2}\rho e^{i\varphi Z/2})$ with arbitrary entangled probes and noiseless ancillas. Let $\{K_j(\varphi)\}_{j=1}^m$ be any Kraus representation of $\Lambda_\varphi$. For any Hermitian $m \times m$ gauge matrix $h = h^\dagger$, define the gauge-transformed derivatives $\tilde{\dot K}_j := \dot K_j - i\sum_k h_{jk} K_k$ (at $\varphi = 0$) and operators $\alpha_h := \sum_j \tilde{\dot K}_j^\dagger \tilde{\dot K}_j$ and $\beta_h := i\sum_j \tilde{\dot K}_j^\dagger K_j$. By the Fujiwara--Imai channel-extension theorem~\cite{FujiwaraImai2008,DemkowiczDobrzanski2012,Kolodynski2013},
+\begin{equation}
+F_Q\bigl(\Lambda_\varphi^{\otimes N}\bigr) \;\le\; 4\min_{h = h^\dagger}\Bigl( N\norm{\alpha_h}_\infty + N(N - 1)\norm{\beta_h}_\infty^2 \Bigr).
+\label{eq:fi-master}
+\end{equation}
+Exact analytical optimization of~\eqref{eq:fi-master} yields closed-form non-asymptotic precision limits across all four canonical noise channels.
+
+\begin{theorem}[Exact Non-Asymptotic Finite-$N$ Channel-Extension Laws]
+\label{thm:finite-n}
+For every integer $N \ge 1$ and arbitrary ancilla-assisted entangled $N$-qubit probes, the parallel-channel QFI obeys the following exact closed-form non-asymptotic bounds:
+\begin{enumerate}
+\item[(a)] \textbf{Erasure channel} $\mathcal{E}_\epsilon$ ($\epsilon \in (0,1)$):
+\begin{equation}
+F_Q\bigl(\mathcal{E}_\epsilon^{\otimes N}\bigr) \;\le\; \frac{N^2(1 - \epsilon)}{1 + (N - 1)\epsilon},
+\label{eq:fi-erasure}
+\end{equation}
+exact at $N=1$ ($1-\epsilon$), $\epsilon \to 0^+$ ($N^2$), and $N \to \infty$ ($N(1-\epsilon)/\epsilon$), with crossover $N^*_{\mathrm{er}} = 1 + \epsilon^{-1}$.
+\item[(b)] \textbf{Dephasing channel} $\mathrm{Deph}_r$ ($r = 1 - 2p \in (0,1)$):
+\begin{equation}
+F_Q\bigl(\mathrm{Deph}_r^{\otimes N}\bigr) \;\le\; \frac{N^2 r^2}{1 + (N - 1)(1 - r^2)},
+\label{eq:fi-dephasing}
+\end{equation}
+exact at $N=1$ ($r^2$), $r \to 1^-$ ($N^2$), and $N \to \infty$ ($N r^2/(1-r^2)$), with crossover $N^*_{\mathrm{deph}} = (1-r^2)^{-1}$.
+\item[(c)] \textbf{Qubit depolarizing channel} $\mathcal{D}_s(\rho) = s\rho + (1-s)I_2/2$ ($s \in (0,1)$):
+\begin{equation}
+F_Q\bigl(\mathcal{D}_s^{\otimes N}\bigr) \;\le\; \frac{2 N s^2\bigl(N(1 + s) + (1 - s)\bigr)}{1 + 3s^2 + N(1 - s)(1 + 3s)},
+\label{eq:fi-depol}
+\end{equation}
+exact at $N=1$ ($2s^2/(1+s)$), $s \to 1^-$ ($N^2$), and $N \to \infty$ ($\frac{2 N s^2(1+s)}{(1-s)(1+3s)}$).
+\item[(d)] \textbf{Amplitude damping channel} $\mathrm{AD}_\gamma$ ($\gamma \in (0,1)$) \textbf{— Exact $N=1$ vs.\ $N \ge 2$ Phase Transition:}
+\begin{equation}
+F_Q\bigl(\mathrm{AD}_\gamma^{\otimes N}\bigr) \;\le\;
+\begin{cases}
+\dfrac{4(1 - \gamma)}{\bigl(1 + \sqrt{1 - \gamma}\bigr)^2}, & N = 1 \quad\text{(strictly attained)},\\[10pt]
+\dfrac{4 N^2 (1 - \gamma)}{4 + (N - 4)\gamma}, & \forall N \ge 2,
+\end{cases}
+\label{eq:fi-ad}
+\end{equation}
+with exact $N=4$ denominator cancellation $F_Q(\mathrm{AD}_\gamma^{\otimes 4}) \le 16(1-\gamma)$ and asymptotic SQL ceiling $4N(1-\gamma)/\gamma$. Moreover, the diagonal two-parameter Fujiwara--Imai functional exhibits an exact convex KKT phase transition between $N=1$ (where $a_0 = a_1$, $b_1 < \abs{b_0}$) and every $N \ge 2$ (where $a_1 > a_0$, $b_1 = \abs{b_0}$ with unique KKT multiplier $\tau = \frac{N-2}{2(N-1)} \in [0, \frac{1}{2})$).
+\end{enumerate}
+Every bound~\eqref{eq:fi-erasure}--\eqref{eq:fi-ad} lies strictly below its asymptotic SQL line $N \cdot C_{\mathrm{SQL}}$ for all $N \ge 1$.
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small]
+  % ==================== PANEL (a): Finite-N normalized QFI F_Q^(N)/N^2 ====================
+  \begin{scope}[xshift=0cm]
+    \draw[->] (0,0) -- (6.3,0) node[right] {$N$};
+    \draw[->] (0,0) -- (0,4.7) node[above] {$F_Q^{(N)} / N^2$};
+    \node[anchor=south west, font=\small\bfseries] at (0.12, 4.30) {(a) Finite-$N$ Fujiwara--Imai bounds};
+
+    % Grid & ticks: x maps N in [1, 10] -> 0.4 + 0.6*(N-1); y maps val in [0, 1] -> 3.8*val
+    \foreach \n in {1,2,4,6,8,10} {
+      \pgfmathsetmacro{\xp}{0.4 + 0.6*(\n - 1)}
+      \draw (\xp, 0) -- (\xp, -0.08) node[below] {\footnotesize \n};
+    }
+    \foreach \yv/\yl in {0.0/0, 0.25/0.25, 0.50/0.50, 0.75/0.75, 1.00/1.0} {
+      \pgfmathsetmacro{\yp}{3.8*\yv}
+      \draw (0, \yp) -- (-0.08, \yp) node[left] {\footnotesize \yl};
+      \draw[gray!18, very thin] (0, \yp) -- (6.05, \yp);
+    }
+
+    % Exact Heisenberg line F_Q / N^2 = 1
+    \draw[dashed, gray!70, thick] (0.4, 3.8) -- (5.8, 3.8);
+    \node[anchor=south east, gray!55!black, font=\scriptsize] at (5.85, 3.84) {Heisenberg limit ($F_Q = N^2$)};
+
+    % 1. Amplitude Damping gamma = 0.5
+    \fill[red!75!black] (0.4, {3.8 * 0.68629}) circle (2.2pt);
+    \draw[red!75!black, thick, dotted] (0.4, {3.8 * 0.68629}) -- (1.0, {3.8 * 0.66667});
+    \draw[red!75!black, very thick]
+      plot[domain=2:10, samples=33]
+      ({0.4 + 0.6*(\x - 1)}, {3.8 * (2.0 / (4.0 + (\x - 4.0)*0.5))});
+    % Highlight N=4 cancellation point: 16*(1-0.5)/16 = 0.5
+    \fill[red!75!black] (2.2, {3.8 * 0.5}) circle (2.3pt);
+    \draw[->, >=Stealth, red!75!black, thin] (1.92, 2.70) -- (2.18, 1.99);
+    \node[red!75!black, anchor=south, font=\scriptsize] at (1.92, 2.70) {$N{=}4$: $16(1{-}\gamma)$};
+
+    % 2. Erasure eps = 0.25
+    \draw[blue!75!black, very thick]
+      plot[domain=1:10, samples=37]
+      ({0.4 + 0.6*(\x - 1)}, {3.8 * (0.75 / (1 + 0.25*(\x - 1)))});
+
+    % 3. Dephasing r = 0.8
+    \draw[teal!75!black, very thick]
+      plot[domain=1:10, samples=37]
+      ({0.4 + 0.6*(\x - 1)}, {3.8 * (0.64 / (1 + 0.36*(\x - 1)))});
+
+    % 4. Qubit Depolarizing s = 0.6
+    \draw[orange!85!black, very thick]
+      plot[domain=1:10, samples=37]
+      ({0.4 + 0.6*(\x - 1)}, {3.8 * (0.72*(1.6*\x + 0.4) / (\x*(2.08 + \x*1.12)))});
+
+    % Clean non-overlapping legend box in open upper-right quadrant
+    \draw[gray!35, fill=white, rounded corners=2pt] (3.20, 1.82) rectangle (5.92, 3.22);
+    \draw[red!75!black, very thick] (3.34, 3.00) -- (3.72, 3.00);
+    \node[anchor=west, font=\scriptsize] at (3.78, 3.00) {AD ($\gamma{=}0.5$)};
+    \draw[blue!75!black, very thick] (3.34, 2.68) -- (3.72, 2.68);
+    \node[anchor=west, font=\scriptsize] at (3.78, 2.68) {Erasure ($\epsilon{=}0.25$)};
+    \draw[teal!75!black, very thick] (3.34, 2.36) -- (3.72, 2.36);
+    \node[anchor=west, font=\scriptsize] at (3.78, 2.36) {Dephasing ($r{=}0.8$)};
+    \draw[orange!85!black, very thick] (3.34, 2.04) -- (3.72, 2.04);
+    \node[anchor=west, font=\scriptsize] at (3.78, 2.04) {Depol.\ ($s{=}0.6$)};
+  \end{scope}
+
+  % ==================== PANEL (b): Ancilla-assisted depolarizing gain vs s ====================
+  \begin{scope}[xshift=7.8cm]
+    \draw[->] (0,0) -- (6.3,0) node[right] {$s$};
+    \draw[->] (0,0) -- (0,4.7) node[above] {$F_Q^{\mathrm{anc}} / F_Q^{\mathrm{no-anc},*}$};
+    \node[anchor=south west, font=\small\bfseries] at (0.12, 4.30) {(b) Ancilla gain \& $\ket{\Phi_3}$ suboptimality};
+
+    % x maps s in [0, 1] -> 5.6*s + 0.2; y maps gain in [1, 4] -> 0.2 + 1.2*(g - 1)
+    \foreach \sv in {0.0, 0.2, 0.4, 0.6, 0.8, 1.0} {
+      \pgfmathsetmacro{\xp}{0.2 + 5.6*\sv}
+      \draw (\xp, 0) -- (\xp, -0.08) node[below] {\footnotesize \sv};
+    }
+    \foreach \gv in {1, 2, 3, 4} {
+      \pgfmathsetmacro{\yp}{0.2 + 1.2*(\gv - 1)}
+      \draw (0, \yp) -- (-0.08, \yp) node[left] {\footnotesize $\gv\times$};
+      \draw[gray!18, very thin] (0, \yp) -- (6.0, \yp);
+    }
+
+    % 1. Balanced d=4 (k=2, l=2): gain = 4*(s+1)/(1 + 7s)
+    \draw[blue!75!black, very thick]
+      plot[domain=0.001:1.0, samples=60]
+      ({0.2 + 5.6*\x}, {0.2 + 1.2 * (4.0*(\x + 1.0)/(1.0 + 7.0*\x) - 1.0)});
+
+    % 2. Unbalanced d=3 (k=1, l=2) OPTIMAL probe p*(s)
+    \draw[red!75!black, very thick]
+      plot[domain=0.001:1.0, samples=60]
+      ({0.2 + 5.6*\x}, {0.2 + 1.2 * (8.0*(\x + 2.0) / ( (sqrt(2.0 + 4.0*\x) + sqrt(1.0 + 5.0*\x))^2 ) - 1.0)});
+
+    % 3. Unbalanced d=3 (k=1, l=2) BELL STATE |Phi_3>
+    \draw[orange!85!black, very thick, dashed]
+      plot[domain=0.001:1.0, samples=60]
+      ({0.2 + 5.6*\x}, {0.2 + 1.2 * (8.0*(\x + 2.0) / (3.0*(2.0 + 7.0*\x)) - 1.0)});
+
+    % Clean non-overlapping legend box in open upper-right quadrant
+    \draw[gray!35, fill=white, rounded corners=2pt] (1.68, 2.38) rectangle (5.92, 3.68);
+    \draw[blue!75!black, very thick] (1.82, 3.44) -- (2.20, 3.44);
+    \node[anchor=west, font=\scriptsize] at (2.26, 3.44) {$d{=}4$ balanced ($k{=}\ell{=}2$, $\ket{\Phi_4}$ opt.)};
+    \draw[red!75!black, very thick] (1.82, 3.04) -- (2.20, 3.04);
+    \node[anchor=west, font=\scriptsize] at (2.26, 3.04) {$d{=}3$ ($k{=}1,\ell{=}2$) optimal $p^*(s)$};
+    \draw[orange!85!black, very thick, dashed] (1.82, 2.64) -- (2.20, 2.64);
+    \node[anchor=west, font=\scriptsize] at (2.26, 2.64) {$d{=}3$ ($k{=}1,\ell{=}2$) Bell $\ket{\Phi_3}$ (subopt.)};
+
+    % Annotate +10.1% gap at s = 0.5 cleanly above the red curve
+    \pgfmathsetmacro{\xmid}{0.2 + 5.6*0.5}
+    \pgfmathsetmacro{\yopt}{0.2 + 1.2*(8.0*2.5/((sqrt(4.0)+sqrt(3.5))^2) - 1.0)}
+    \pgfmathsetmacro{\ybell}{0.2 + 1.2*(8.0*2.5/(3.0*5.5) - 1.0)}
+    \draw[<->, >=Stealth, black!80, thin] (\xmid, \ybell) -- (\xmid, \yopt);
+    \draw[->, >=Stealth, black!60, very thin] (\xmid + 0.55, \yopt + 0.45) -- (\xmid + 0.04, 0.5*\yopt + 0.5*\ybell);
+    \node[anchor=west, font=\scriptsize] at (\xmid + 0.50, \yopt + 0.50) {$+10.1\%$ at $s{=}0.5$};
+  \end{scope}
+\end{tikzpicture}
+\caption{\textbf{(a)} Normalized non-asymptotic Fujiwara--Imai bounds $F_Q^{(N)}/N^2$ versus parallel uses $N$ from Theorem~\ref{thm:finite-n} across all four canonical noise channels ($\gamma = 0.5$, $\epsilon = 0.25$, $r = 0.8$, $s = 0.6$), showing smooth crossover from the Heisenberg scaling $N^2$ to the SQL $O(N)$ regime and the exact amplitude-damping $N=1$ vs.\ $N \ge 2$ transition (dotted connector) with $N=4$ cancellation $16(1-\gamma)$. \textbf{(b)} Exact ancilla-assisted depolarizing gain $F_Q^{\mathrm{anc}}/F_Q^{\mathrm{no-anc},*}$ versus $s \in (0,1]$ from Theorem~\ref{thm:ancilla-depol}, contrasting the balanced $d=4$ optimal Bell curve (approaching $4\times$ as $s \to 0^+$) against the unbalanced $d=3$ ($k=1, \ell=2$) strict separation between the optimal non-maximally-entangled probe $p^*(s)$ and the strictly suboptimal Bell state $\ket{\Phi_3}$ ($+10.1\%$ at $s=0.5$).}
+\label{fig:main}
+\end{figure}
+
+\begin{proof}
+\emph{Part (a) (Erasure).} Take Kraus operators $K_0 = \sqrt{1-\epsilon}\,e^{-i\varphi Z/2}$, $K_1 = \sqrt{\epsilon}\,e^{-i\varphi/2}\ketbra{e}{0}$, $K_2 = \sqrt{\epsilon}\,e^{i\varphi/2}\ketbra{e}{1}$, and diagonal gauge $h = \mathrm{diag}(0, x, -x)$. Setting $y := 2x - 1$, direct evaluation gives $4\alpha_h = \bigl[(1-\epsilon) + \epsilon y^2\bigr] I_2$ and $2\beta_h = \bigl[\epsilon y - (1-\epsilon)\bigr] Z$. Hence the objective~\eqref{eq:fi-master} becomes the exact quadratic
+\[
+B_{\mathrm{er}}(y) = N\bigl(1 - \epsilon + \epsilon y^2\bigr) + N(N-1)\bigl(\epsilon y - (1-\epsilon)\bigr)^2,
+\]
+satisfying the sum-of-squares identity (Lean Theorem~\code{fujiwara_imai_erasure_sos}):
+\[
+\bigl(1 + (N-1)\epsilon\bigr) B_{\mathrm{er}}(y) - N^2(1-\epsilon) = N\epsilon\Bigl(\bigl(1 + (N-1)\epsilon\bigr) y - (N-1)(1-\epsilon)\Bigr)^2 \ge 0,
+\]
+attained uniquely at $y^* = \frac{(N-1)(1-\epsilon)}{1+(N-1)\epsilon}$ and yielding~\eqref{eq:fi-erasure}.
+
+\emph{Part (b) (Dephasing).} Take $K_0 = \sqrt{\frac{1+r}{2}}\,e^{-i\varphi Z/2}$, $K_1 = \sqrt{\frac{1-r}{2}}\,Z e^{-i\varphi Z/2}$, and off-diagonal gauge $h = \bigl(\begin{smallmatrix}0 & u/2\\ u/2 & 0\end{smallmatrix}\bigr)$. Setting $q := \sqrt{1-r^2}$ gives $4\alpha_h = (1 + u^2 + 2qu)I_2$ and $2\beta_h = -(1 + qu)Z$. The objective $B_{\mathrm{deph}}(u) = N(1 + u^2 + 2qu) + N(N-1)(1+qu)^2$ satisfies (Lean Theorem~\code{fujiwara_imai_dephasing_sos})
+\[
+\bigl(1 + (N-1)q^2\bigr) B_{\mathrm{deph}}(u) - N^2(1 - q^2) = N\Bigl(\bigl(1 + (N-1)q^2\bigr)u + Nq\Bigr)^2 \ge 0,
+\]
+attained at $u^* = -Nq/(1 + (N-1)q^2)$ and yielding~\eqref{eq:fi-dephasing}.
+
+\emph{Part (c) (Qubit Depolarizing).} Write $\mathcal{D}_s$ in the canonical Pauli Kraus basis $K_0 = c_+ e^{-i\varphi Z/2}$, $K_z = c_- Z e^{-i\varphi Z/2}$, $K_x = c_- X e^{-i\varphi Z/2}$, $K_y = c_- Y e^{-i\varphi Z/2}$ with $c_+ = \sqrt{(1+3s)/4}$ and $c_- = \sqrt{(1-s)/4}$. Because $\dot K_x = -\frac{i}{2} c_- X Z = -\frac{1}{2} c_- Y$ and $\dot K_y = -\frac{i}{2} c_- Y Z = \frac{1}{2} c_- X$, choosing the Hermitian gauge block $h_{xy} = -i/2$, $h_{yx} = i/2$ annihilates $\tilde{\dot K}_x = \tilde{\dot K}_y = 0$ identically! Leaving the single real parameter $h_{0z} = h_{z0} = u/2$, define $p := c_+^2 + c_-^2 = \frac{1+s}{2}$ and $q := 2 c_+ c_- = \frac{1}{2}\sqrt{(1+3s)(1-s)}$, noting the exact identity $p^2 - q^2 = s^2$. Then $4\alpha_h = \bigl((1 + u^2)p + 2uq\bigr)I_2$ and $2\beta_h = -(p + uq)Z$, and the objective satisfies (Lean Theorem~\code{fujiwara_imai_depolarizing_sos}):
+\[
+\bigl(p + (N-1)q^2\bigr) B_{\mathrm{dep}}(u) - N\bigl(1 + (N-1)p\bigr)(p^2 - q^2) = N\Bigl(\bigl(p + (N-1)q^2\bigr) u + q\bigl(1 + (N-1)p\bigr)\Bigr)^2 \ge 0.
+\]
+Substituting $p = (1+s)/2$, $p^2 - q^2 = s^2$, and $p + (N-1)q^2 = \frac{1 + 3s^2 + N(1-s)(1+3s)}{4}$ yields~\eqref{eq:fi-depol}.
+
+\emph{Part (d) (Amplitude Damping).} Take $K_0 = \mathrm{diag}(1, \sqrt{1-\gamma}) e^{-i\varphi Z/2}$ and $K_1 = \sqrt{\gamma}\ketbra{0}{1} e^{-i\varphi Z/2}$ with diagonal gauge $h = \mathrm{diag}(h_0, h_1)$. Setting $u := \frac{1}{2} + h_0$ and $v := \frac{1}{2} - h_1$, we have $\alpha_h = \mathrm{diag}(a_0, a_1)$ and $\beta_h = \mathrm{diag}(b_0, b_1)$ with
+\[
+a_0 = u^2, \quad a_1 = (1-\gamma)(1-u)^2 + \gamma v^2, \quad b_0 = -u, \quad b_1 = (1-\gamma)(1-u) + \gamma v.
+\]
+For $N=1$, the $(N-1)\norm{\beta_h}_\infty^2$ term vanishes; minimizing $\max(a_0, a_1)$ sets $v = 0$ and equalizes $a_0 = a_1$, giving $u_1 = \frac{\sqrt{1-\gamma}}{1+\sqrt{1-\gamma}}$ and $4 a_0 = \frac{4(1-\gamma)}{(1+\sqrt{1-\gamma})^2}$, which is strictly attained by the ancilla-assisted probe $\sqrt{p^*}\ket{00} + \sqrt{1-p^*}\ket{11}$ with $p^* = \frac{\sqrt{1-\gamma}}{1+\sqrt{1-\gamma}}$.
+
+For every $N \ge 2$, consider the strictly convex two-variable objective $f(u,v) := \max(a_0, a_1) + (N-1)\max(\abs{b_0}, \abs{b_1})^2$ at the explicit point
+\[
+u^* := \frac{2(1-\gamma)}{4 + (N-4)\gamma}, \qquad v^* := -\frac{(N-2)(1-\gamma)}{4 + (N-4)\gamma}.
+\]
+Direct algebra verifies: (i) $b_1(u^*, v^*) = u^* = -b_0(u^*, v^*) > 0$; (ii) $a_1(u^*, v^*) - a_0(u^*, v^*) = \frac{N^2\gamma(1-\gamma)}{(4+(N-4)\gamma)^2} > 0$, so $\max(a_0, a_1) = a_1$ strictly in a neighborhood of $(u^*, v^*)$; and (iii) the KKT stationarity condition $0 \in \nabla a_1(u^*,v^*) + 2(N-1)u^*\bigl[(1-\tau)\nabla(-b_0) + \tau\nabla b_1\bigr]$ holds identically with unique multiplier
+\[
+\tau \;=\; -\frac{v^*}{(N-1)u^*} \;=\; \frac{N - 2}{2(N - 1)} \;\in\; \bigl[0, \tfrac{1}{2}\bigr) \;\subset\; [0, 1] \qquad (\forall N \ge 2).
+\]
+By convexity of $f$, $(u^*, v^*)$ is the unique global minimizer over all $(u, v) \in \mathbb{R}^2$ for every $N \ge 2$, evaluating to $4N f(u^*, v^*) = \frac{4 N^2(1-\gamma)}{4+(N-4)\gamma}$. At $N = 4$, the $(N-4)\gamma$ term cancels identically, leaving $16(1-\gamma)$. Strict SQL dominance $F_Q^{(N)} < N\cdot C_{\mathrm{SQL}}$ for all $N \ge 1$ follows by clearing denominators (Lean Theorem~\code{fujiwara_imai_sql_dominance_all_channels}).
+\end{proof}
+
+\section{Exact All-\texorpdfstring{$s$}{s}, All-\texorpdfstring{$(k,\ell)$}{(k,l)} Ancilla-Assisted Depolarizing Law and Bell-State Suboptimality}
+\label{sec:ancilla-depol}
+
+Consider a single use of the $d$-dimensional depolarizing channel $\mathcal{D}_s(\rho) = s\rho + (1-s)\frac{I_d}{d}$ ($s \in (0, 1]$) following unitary phase encoding $U_\varphi = e^{-i\varphi H_{k,\ell}}$ generated by an arbitrary binary-spectrum Hamiltonian $H_{k,\ell} = \frac{1}{2} P_k - \frac{1}{2} P_\ell$, where $P_k, P_\ell$ are complementary orthogonal projectors of ranks $k, \ell \ge 1$ ($k + \ell = d$). Define
+\begin{equation}
+A := 1 - s + d k s, \qquad B := 1 - s + d \ell s.
+\label{eq:AB-def}
+\end{equation}
+
+\begin{theorem}[Global Ancilla-Assisted Depolarizing QFI and Bell-State Deficit Identity]
+\label{thm:ancilla-depol}
+For every $d = k + \ell \ge 2$ ($k, \ell \ge 1$) and every $s \in (0, 1]$:
+\begin{enumerate}
+\item[(a)] \textbf{Exact Ancilla-Free Ceiling:} Over all input states $\rho_S \in \mathcal{D}(\mathbb{C}^d)$,
+\begin{equation}
+F_Q^{\mathrm{no-anc},*}(\mathcal{D}_s, H_{k,\ell}) \;=\; \frac{d s^2}{(d - 2)s + 2},
+\label{eq:depol-no-anc}
+\end{equation}
+independent of $(k, \ell)$ and attained by any equal superposition $\frac{1}{\sqrt{2}}(\ket{e_+} + \ket{e_-})$ with $P_k\ket{e_+} = \ket{e_+}$, $P_\ell\ket{e_-} = \ket{e_-}$.
+\item[(b)] \textbf{Exact Global Ancilla-Assisted Law:} Over all finite ancilla dimensions $\dim\mathcal{H}_A \ge 1$ and all input states $\rho_{SA} \in \mathcal{D}(\mathbb{C}^d \otimes \mathcal{H}_A)$,
+\begin{equation}
+F_Q^{\mathrm{anc},*}(\mathcal{D}_s, H_{k,\ell}) \;=\; \frac{4 d k \ell s^2}{\Bigl(\sqrt{\ell A} + \sqrt{k B}\Bigr)^2},
+\label{eq:depol-anc-exact}
+\end{equation}
+attained by the pure bipartite probe $\ket{\psi(p^*)} = \sqrt{\frac{p^*}{k}}\sum_{j=1}^k \ket{j,j} + \sqrt{\frac{1-p^*}{\ell}}\sum_{j=k+1}^d \ket{j,j}$ with optimal spectral weight
+\begin{equation}
+p^*(s, k, \ell) \;=\; \frac{\sqrt{k B}}{\sqrt{\ell A} + \sqrt{k B}}.
+\label{eq:pstar-depol}
+\end{equation}
+\item[(c)] \textbf{Exact Bell-State Deficit Identity:} For the Bell state $\ket{\Phi_d} = \frac{1}{\sqrt{d}}\sum_{j=1}^d \ket{j,j}$ (where $p = k/d$), one has $F_Q(\ket{\Phi_d}) = \frac{4 k \ell s^2}{A + B}$ and the exact inverse-QFI deficit identity
+\begin{equation}
+4 d k \ell s^2 \left(\frac{1}{F_Q(\ket{\Phi_d})} - \frac{1}{F_Q^{\mathrm{anc},*}(\mathcal{D}_s, H_{k,\ell})}\right) \;=\; \Bigl(\sqrt{k A} - \sqrt{\ell B}\Bigr)^2 \;\ge\; 0,
+\label{eq:bell-deficit}
+\end{equation}
+where $k A - \ell B = (k - \ell)\bigl(1 + (d^2 - 1)s\bigr)$. Consequently, $\ket{\Phi_d}$ is \textbf{strictly suboptimal} for every unbalanced generator ($k \ne \ell$) and every $s \in (0, 1]$, whereas for balanced generators ($k = \ell = d/2$, even $d$), $\ket{\Phi_d}$ is globally optimal with exact gain $F_Q^{\mathrm{anc},*}/F_Q^{\mathrm{no-anc},*} = \frac{d((d-2)s + 2)}{2(1-s) + d^2 s} \to d$ as $s \to 0^+$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} By convexity of QFI, the maximum is attained on a pure input $\ket{\psi} = \sqrt{c_+}\ket{u_+} + \sqrt{c_-}\ket{u_-}$ ($c_+ + c_- = 1$, $P_k\ket{u_+}=\ket{u_+}$, $P_\ell\ket{u_-}=\ket{u_-}$). The output $\mathcal{D}_s(\ketbra{\psi}{\psi}) = s\ketbra{\psi}{\psi} + \frac{1-s}{d} I_d$ has eigenvalue $p_+ = s + \frac{1-s}{d}$ on $\ket{\psi}$ and $p_\perp = \frac{1-s}{d}$ on $\ket{\psi}^\perp$, where $H_{k,\ell}\ket{\psi}$ projects with squared norm $\Var_\psi(H_{k,\ell}) = c_+ c_-$. Thus $F_Q = \frac{4(p_+ - p_\perp)^2}{p_+ + p_\perp} c_+ c_- = \frac{4 d s^2 c_+ c_-}{(d-2)s + 2} \le \frac{d s^2}{(d-2)s + 2}$, saturated iff $c_+ = c_- = 1/2$.
+
+\emph{Part (b) — Primal Achievability.} Set $\ket{\psi(p)} = \sqrt{p}\ket{u_1} + \sqrt{1-p}\ket{u_2}$ with $\ket{u_1} := \frac{1}{\sqrt{k}}\sum_{j=1}^k \ket{j,j}$ and $\ket{u_2} := \frac{1}{\sqrt{\ell}}\sum_{j=k+1}^d \ket{j,j}$, whose reduced ancilla state is $\rho_A = \frac{p}{k} P_k + \frac{1-p}{\ell} P_\ell$. Crucially, $(I_d \otimes \rho_A)\ket{u_1} = \frac{p}{k}\ket{u_1}$ and $(I_d \otimes \rho_A)\ket{u_2} = \frac{1-p}{\ell}\ket{u_2}$, while $(H_{k,\ell}\otimes I_d)\ket{u_1} = \frac{1}{2}\ket{u_1}$ and $(H_{k,\ell}\otimes I_d)\ket{u_2} = -\frac{1}{2}\ket{u_2}$. Therefore both the output state $\rho_{\mathrm{out}}(p) = s\ketbra{\psi(p)}{\psi(p)} + \frac{1-s}{d}(I_d \otimes \rho_A)$ and its derivative $\partial_\varphi\rho_{\mathrm{out}}$ decouple identically onto $\mathrm{span}\{\ket{u_1}, \ket{u_2}\}$, reducing to the $2 \times 2$ blocks
+\begin{align*}
+\rho_{2\times 2}(p) &= \begin{pmatrix} \frac{p A}{d k} & s\sqrt{p(1-p)} \\ s\sqrt{p(1-p)} & \frac{(1-p) B}{d \ell} \end{pmatrix}, &
+\partial_\varphi\rho_{2\times 2}(p) &= \begin{pmatrix} 0 & -i s\sqrt{p(1-p)} \\ i s\sqrt{p(1-p)} & 0 \end{pmatrix}.
+\end{align*}
+Solving the $2\times 2$ Lyapunov equation $\frac{1}{2}\{\rho_{2\times 2}, L\} = \partial_\varphi\rho_{2\times 2}$: since $\partial_\varphi\rho_{2\times 2} = s\sqrt{p(1-p)}\,\sigma_y$ is off-diagonal and $\Tr(\rho_{2\times 2}) = \frac{p A}{d k} + \frac{(1-p) B}{d \ell}$, direct matrix multiplication verifies that the purely off-diagonal operator $L = \frac{2 s\sqrt{p(1-p)}}{\frac{p A}{d k} + \frac{(1-p)B}{d\ell}}\,\sigma_y$ satisfies $\frac{1}{2}\{\rho_{2\times 2}, L\} = \partial_\varphi\rho_{2\times 2}$ identically (because $\{\sigma_y, \sigma_x\} = \{\sigma_y, \sigma_z\} = 0$). Hence
+\[
+F_Q\bigl(\ket{\psi(p)}\bigr) \;=\; \Tr\bigl(\rho_{2\times 2} L^2\bigr) \;=\; \frac{4 s^2 p(1-p)}{\frac{p A}{d k} + \frac{(1-p)B}{d\ell}} \;=\; \frac{4 d k \ell s^2 p(1-p)}{\ell A p + k B (1-p)}.
+\]
+By the exact algebraic identity $(\ell A p + k B(1-p)) - (\sqrt{\ell A} + \sqrt{k B})^2 p(1-p) = \bigl(\sqrt{\ell A}\,p - \sqrt{k B}(1-p)\bigr)^2 \ge 0$ (Lean Theorem~\code{depolarizing_primal_cauchy_schwarz_opt}), $F_Q(\ket{\psi(p)})$ is uniquely maximized at $p = p^*(s,k,\ell)$ in~\eqref{eq:pstar-depol}, achieving~\eqref{eq:depol-anc-exact}.
+
+\emph{Part (b) — Exact Five-Line Global Fujiwara--Imai Dual.} To prove~\eqref{eq:depol-anc-exact} is globally optimal over \emph{all} ancilla dimensions and \emph{all} probe states, decompose $\mathcal{D}_s$ in its minimal $d^2$-element orthogonal Kraus representation $\{K_1, K_2, K_3, \dots, K_{d^2}\}$ where:
+\begin{itemize}
+\item $K_1 := c_p I_d$ with $c_p := \sqrt{s + \frac{1-s}{d^2}}$,
+\item $K_2 := c_m(\ell P_k - k P_\ell)$ with $c_m := \sqrt{\frac{1-s}{d^2 k \ell}}$ (traceless, $\Tr(K_2^2) = \frac{1-s}{d}$),
+\item $\{K_3,\dots,K_{d^2}\}$ is an orthogonal basis of the remaining $(d^2-2)$-dimensional traceless subspace, split into block-diagonal operators inside $P_k \mathcal{L}(\mathbb{C}^d) P_k$ and $P_\ell \mathcal{L}(\mathbb{C}^d) P_\ell$ (which satisfy $\dot K_r = \mp \frac{i}{2} K_r$) and block-off-diagonal operators $P_k X P_\ell$ and $P_\ell Y P_k$ (which satisfy $\dot K_r = \pm \frac{i}{2} K_r$).
+\end{itemize}
+Setting the diagonal gauge entries $h_{rr} = \mp \frac{1}{2}$ for $r = 3,\dots,d^2$ annihilates $\tilde{\dot K}_r = 0$ identically for all $d^2 - 2$ operators! Only the $2 \times 2$ real symmetric traceless gauge block $M = \bigl(\begin{smallmatrix} u & v \\ v & -u \end{smallmatrix}\bigr)$ acting on $\{K_1, K_2\}$ remains. Define the two $\mathbb{R}^2$ vectors
+\[
+w_k := \begin{pmatrix} c_p \\ c_m \ell \end{pmatrix}, \qquad w_\ell := \begin{pmatrix} c_p \\ -c_m k \end{pmatrix}.
+\]
+Direct algebra (Lean Theorem~\code{depolarizing_dual_gram_and_norms}) gives exact norms and inner product:
+\[
+n_k^2 := \norm{w_k}^2 = c_p^2 + c_m^2 \ell^2 = \frac{A}{d k}, \qquad
+n_\ell^2 := \norm{w_\ell}^2 = c_p^2 + c_m^2 k^2 = \frac{B}{d \ell}, \qquad
+w_k \cdot w_\ell = c_p^2 - c_m^2 k \ell = s.
+\]
+On the eigenspaces $P_k$ and $P_\ell$, the operator $\alpha_h$ is diagonal, $\alpha_h = a_k P_k + a_\ell P_\ell$, with
+\[
+a_k = \norm{(\tfrac{1}{2} I_2 - M) w_k}^2, \qquad a_\ell = \norm{(\tfrac{1}{2} I_2 + M) w_\ell}^2.
+\]
+Since $w_k, w_\ell$ are linearly independent for $s \in (0,1)$ (and $M$ trivializes at $s=1$), let $W := [w_k, w_\ell]$, $\lambda := \frac{s}{n_k + n_\ell}$, and define $M := W M_W W^{-1}$ where $M_W := \bigl(\begin{smallmatrix} 1/2 & \lambda/n_k \\ -\lambda/n_\ell & -1/2 \end{smallmatrix}\bigr)$. Then $\Tr(M) = \Tr(M_W) = 0$; symmetry $M = M^T$ is equivalent to symmetry of $G M_W$ for the Gram matrix $G = W^T W = \bigl(\begin{smallmatrix} n_k^2 & s \\ s & n_\ell^2 \end{smallmatrix}\bigr)$, whose off-diagonal difference is
+\[
+(G M_W)_{12} - (G M_W)_{21} = \bigl(\lambda n_k - \tfrac{1}{2} s\bigr) - \bigl(\tfrac{1}{2} s - \lambda n_\ell\bigr) = \lambda(n_k + n_\ell) - s = 0 \quad\text{identically!}
+\]
+Moreover, $(\frac{1}{2}I_2 - M) w_k = \frac{\lambda}{n_\ell} w_\ell$ and $(\frac{1}{2}I_2 + M) w_\ell = \frac{\lambda}{n_k} w_k$, so $a_k = a_\ell = \lambda^2$. By~\eqref{eq:fi-master} at $N = 1$,
+\[
+F_Q^{\mathrm{anc},*}(\mathcal{D}_s, H_{k,\ell}) \;\le\; 4\norm{\alpha_h}_\infty \;=\; 4\lambda^2 \;=\; \frac{4 s^2}{\bigl(\sqrt{A/(dk)} + \sqrt{B/(d\ell)}\bigr)^2} \;=\; \frac{4 d k \ell s^2}{\bigl(\sqrt{\ell A} + \sqrt{k B}\bigr)^2},
+\]
+matching the primal bound identically.
+
+\emph{Part (c).} Evaluating $F_Q(\ket{\psi(p)})$ at $p = k/d$ gives $F_Q(\ket{\Phi_d}) = \frac{4 k \ell s^2}{A + B}$, so $4dk\ell s^2/F_Q(\ket{\Phi_d}) = d(A+B) = (k+\ell)(A+B)$. Subtracting $(\sqrt{\ell A} + \sqrt{k B})^2 = \ell A + k B + 2\sqrt{k\ell A B}$ leaves $k A + \ell B - 2\sqrt{k\ell A B} = (\sqrt{k A} - \sqrt{\ell B})^2$ (Lean Theorem~\code{bell_state_strict_suboptimality_identity}). Finally, $k A - \ell B = (k-\ell)(1-s) + d(k^2 - \ell^2)s = (k-\ell)\bigl(1 + (d^2 - 1)s\bigr)$, which vanishes iff $k = \ell$.
+\end{proof}
+
+\section{Spectral-Asymmetry QFI--Wigner--Yanase--Variance Envelope and Speed Limit}
+\label{sec:qfi-wy}
+
+For any state $\rho \in \mathcal{D}(\mathbb{C}^d)$ and Hermitian generator $H$, the Wigner--Yanase skew information is $I_{1/2}(\rho, H) := -\frac{1}{2}\Tr([\sqrt{\rho}, H]^2) = \frac{1}{2}\sum_{j,k}(\sqrt{p_j} - \sqrt{p_k})^2\abs{H_{jk}}^2$. Luo~\cite{Luo2003} established the universal factor-two bracket $4 I_{1/2}(\rho, H) \le F_Q(\rho, H) \le 8 I_{1/2}(\rho, H)$, alongside the standard variance ceiling $F_Q(\rho, H) \le 4\Var_\rho(H)$. Incorporating the spectral asymmetry $\kappa(\rho)$ tightens both sides simultaneously.
+
+\begin{theorem}[Spectral-Asymmetry QFI--Wigner--Yanase--Variance Envelope and Speed Limit]
+\label{thm:qfi-wy-mt}
+Let $\rho \in \mathcal{D}(\mathbb{C}^d)$ ($d \ge 2$) have spectral asymmetry $\kappa(\rho) = \frac{p_{\max}-p_{\min}}{p_{\max}+p_{\min}} \in [0, 1]$, and let $H = H^\dagger \in \mathcal{L}(\mathbb{C}^d)$ be arbitrary. Then:
+\begin{enumerate}
+\item[(a)] \textbf{Exact Spectral-Tightened Envelope:}
+\begin{equation}
+4\Bigl(1 + \sqrt{1 - \kappa(\rho)^2}\Bigr)\, I_{1/2}(\rho, H) \;\le\; F_Q(\rho, H) \;\le\; \min\Bigl(8\, I_{1/2}(\rho, H),\; 4\,\kappa(\rho)^2\,\Var_\rho(H)\Bigr).
+\label{eq:qfi-wy-var}
+\end{equation}
+Both endpoints are sharp: the lower bound is attained by any $H$ supported solely on the extreme-eigenvalue transition $(\ket{1}, \ket{d})$, the upper bound $8 I_{1/2}$ is approached whenever $H$ couples nearly degenerate levels ($p_j/p_k \to 1$), and $4\kappa^2\Var_\rho(H)$ is attained identically on every mixed qubit for any $H$ purely off-diagonal in the eigenbasis of $\rho$. In particular, Luo's factor-$2$ relative gap collapses quadratically to zero as $\kappa(\rho) \to 0^+$:
+\[
+8 - 4\Bigl(1 + \sqrt{1 - \kappa(\rho)^2}\Bigr) \;=\; \frac{4\bigl(\sqrt{p_{\max}} - \sqrt{p_{\min}}\bigr)^2}{p_{\max} + p_{\min}} \;=\; 2\kappa(\rho)^2 + O\bigl(\kappa(\rho)^4\bigr).
+\]
+\item[(b)] \textbf{Spectral-Tightened Mandelstam--Tamm Speed Limit:} Under any time-independent unitary evolution $\rho_t = e^{-i H t}\rho_0 e^{i H t}$ ($t \in [0, T]$) with standard deviation $\Delta H_{\mathrm{std}}(\rho_0) := \sqrt{\Var_{\rho_0}(H)} > 0$ and $\kappa(\rho_0) > 0$,
+\begin{equation}
+T \;\ge\; \frac{\arccos\sqrt{F(\rho_0, \rho_T)}}{\kappa(\rho_0)\,\Delta H_{\mathrm{std}}(\rho_0)},
+\label{eq:spectral-mt}
+\end{equation}
+where $F(\rho, \sigma) := \bigl(\Tr\sqrt{\sqrt{\rho}\sigma\sqrt{\rho}}\bigr)^2$ is Uhlmann fidelity~\cite{Uhlmann1976}. Whenever $\rho_0$ is full-rank non-maximally-mixed ($0 < \kappa(\rho_0) < 1$), \eqref{eq:spectral-mt} strictly improves the classical Mandelstam--Tamm bound~\cite{MandelstamTamm1945} by the factor $1/\kappa(\rho_0) > 1$, and saturates the differential Bures speed bound identically at all times on every mixed qubit (achieving first-order equality in~\eqref{eq:spectral-mt} as $T \to 0^+$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} In the eigenbasis of $\rho$, $F_Q(\rho, H) = 2\sum_{p_j + p_k > 0}\frac{(p_j - p_k)^2}{p_j + p_k}\abs{H_{jk}}^2$. Writing $a = \sqrt{p_j}$, $b = \sqrt{p_k}$, $r_{\min} = \sqrt{p_{\min}}$, and $r_{\max} = \sqrt{p_{\max}}$ ($0 \le r_{\min} \le a, b \le r_{\max}$), each nonzero summand has ratio to the Wigner--Yanase term $\frac{1}{2}(a - b)^2\abs{H_{jk}}^2$ equal to
+\[
+\frac{2(a^2 - b^2)^2 / (a^2 + b^2)}{\frac{1}{2}(a - b)^2} \;=\; \frac{4(a + b)^2}{a^2 + b^2} \;=\; 4\left(1 + \frac{2ab}{a^2 + b^2}\right).
+\]
+Upper-bounding $2ab \le a^2 + b^2$ recovers $8 I_{1/2}(\rho, H)$. For the lower bound, the elementary one-line factorization (Lean Theorem~\code{qfi_wy_entrywise_sandwich})
+\[
+ab(r_{\max}^2 + r_{\min}^2) - r_{\min} r_{\max}(a^2 + b^2) \;=\; (r_{\max} a - r_{\min} b)(r_{\max} b - r_{\min} a) \;\ge\; 0
+\]
+yields $\frac{2ab}{a^2+b^2} \ge \frac{2 r_{\min} r_{\max}}{r_{\max}^2 + r_{\min}^2} = \frac{2\sqrt{p_{\max} p_{\min}}}{p_{\max} + p_{\min}} = \sqrt{1 - \kappa(\rho)^2}$ entrywise, establishing the lower bound in~\eqref{eq:qfi-wy-var}. For the variance ceiling, squaring~\eqref{eq:spectral-mono-id} gives $\frac{(p_j - p_k)^2}{p_j + p_k} \le \kappa(\rho)^2(p_j + p_k)$ entrywise, hence
+\[
+F_Q(\rho, H) \;\le\; 2\kappa(\rho)^2 \sum_{j \ne k}(p_j + p_k)\abs{H_{jk}}^2 \;=\; 4\kappa(\rho)^2 \sum_{j \ne k} p_j\abs{H_{jk}}^2 \;\le\; 4\kappa(\rho)^2 \Var_\rho(H),
+\]
+using $\Var_\rho(H) = \sum_{j \ne k} p_j\abs{H_{jk}}^2 + \sum_j p_j H_{jj}^2 - (\sum_j p_j H_{jj})^2 \ge \sum_{j \ne k} p_j\abs{H_{jk}}^2$ by Jensen's inequality (Lean Theorem~\code{qfi_variance_spectral_ceiling}).
+
+\emph{Part (b).} Along unitary evolution $\rho_t = e^{-i H t}\rho_0 e^{i H t}$, both the spectrum of $\rho_t$ (hence $\kappa(\rho_t) = \kappa(\rho_0)$) and the variance $\Var_{\rho_t}(H) = \Var_{\rho_0}(H)$ are strictly conserved. Because the Bures angle $d_B(\rho,\sigma) := \arccos\sqrt{F(\rho,\sigma)}$ is the geodesic distance of the Bures Riemannian metric $ds_B = \frac{1}{2}\sqrt{F_Q(\rho_t, H)}\,dt$~\cite{BraunsteinCaves1994,Uhlmann1976}, integrating along $t \in [0, T]$ and applying part~(a) yields
+\[
+\arccos\sqrt{F(\rho_0, \rho_T)} \;\le\; \int_0^T \frac{1}{2}\sqrt{F_Q(\rho_t, H)}\,dt \;\le\; \kappa(\rho_0)\,\Delta H_{\mathrm{std}}(\rho_0)\, T,
+\]
+proving~\eqref{eq:spectral-mt}. On a mixed qubit $\rho_0 = \frac{I + r Z}{2}$ ($r = \kappa(\rho_0) \in (0,1)$) with $H = \frac{1}{2} X$, direct calculation gives $\Delta H_{\mathrm{std}} = \frac{1}{2}$, instantaneous Bures speed $\frac{1}{2}\sqrt{F_Q(\rho_t, H)} = \frac{1}{2} r = \kappa(\rho_0)\Delta H_{\mathrm{std}}$ for all $t \ge 0$, and $\sqrt{F(\rho_0, \rho_T)} = \sqrt{1 - r^2 \sin^2(T/2)}$, so $\arccos\sqrt{F(\rho_0, \rho_T)} = \arcsin(r\sin(T/2)) = \frac{1}{2} r T + O(T^3)$ saturates~\eqref{eq:spectral-mt} to first order as $T \to 0^+$.
+\end{proof}
+
+\begin{remark}[Exact Bures Geodesic Saturation on Mixed Qubits]
+In Theorem~\ref{thm:qfi-wy-mt}(b), on a mixed qubit $\rho_0 = \frac{I + r Z}{2}$ under $H = \frac{1}{2} X$, the instantaneous Bures speed satisfies $\frac{1}{2}\sqrt{F_Q(\rho_t, H)} = \kappa(\rho_0)\Delta H_{\mathrm{std}}(\rho_0) = r/2$ identically for all $t \ge 0$, saturating the differential speed bound at every instant and attaining equality in~\eqref{eq:spectral-mt} to first order as $T \to 0^+$ (whereas at finite $T > 0$ the unitary orbit is a circle of radius $r < 1$ inside the Bloch ball rather than a Bures geodesic, so $\arccos\sqrt{F(\rho_0,\rho_T)} = \arcsin(r\sin(T/2)) < r T/2$ strictly for $0 < r < 1$).
+\end{remark}
+
+\section{Formal Verification Architecture, Scope Boundary, and Disclosure}
+\label{sec:verification}
+
+\paragraph{Machine-Checked Verification.}
+Every algebraic inequality, inductive list sum, sum-of-squares completion, KKT stationarity identity, minimal-Kraus Gram symmetry, and spectral deficit identity underlying Theorems~\ref{thm:spectral-incomp}--\ref{thm:qfi-wy-mt} is formalized in two independent layers available at \code{https://github.com/lluiseriksson/quantum-metrology-incompatibility-geometry}:
+\begin{enumerate}
+\item \textbf{Standalone Lean~4.36.0 (\code{lean/QuantumMetrologyGeometry.lean} \& \code{lean/AuditAxioms.lean}):} 26 substantive, zero-tautology theorems proved from Lean core alone (\texttt{0 sorry}, \texttt{-DwarningAsError=true}, zero Mathlib dependencies, audited 1:1 via \texttt{\#print axioms} to depend exclusively on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}).
+\item \textbf{AST-Audited Zero-Float SymPy Suite} (\code{scripts/verify_quantum_metrology_geometry.py}): Symbolic verification of all five master theorems---including exact matrix SLD solves for $d=2,3,4$ pure-state Householder tomography, $d=2,3$ MUB maximally mixed tomography, the $9 \times 9$ $d=3$ ($k=1,\ell=2$) ancilla-assisted depolarizing output density matrix, and symbolic KKT stationarity for finite-$N$ amplitude damping---enforced by an AST audit forbidding float literals, \texttt{float()}, \texttt{sp.Float}, \texttt{.evalf()}, and raw \texttt{int/int} true division.
+\end{enumerate}
+
+\paragraph{Honest Scope Boundary.}
+All results in this manuscript are finite-dimensional ($d < \infty$) and address local quantum estimation theory (QFIM, Holevo CRB, Gill--Massar bound, and single/parallel channel-extension QFI). Theorem~\ref{thm:finite-n} establishes tight non-asymptotic upper bounds via the Fujiwara--Imai channel-extension method; for $N \ge 2$ under depolarizing, dephasing, erasure, and amplitude damping, exact achievability of the finite-$N$ upper bound at small $N$ depends on whether an entangled probe saturates the channel-extension SDP, whereas $N=1$ and the asymptotic SQL slopes are exact. Theorem~\ref{thm:ancilla-depol} applies to arbitrary binary-spectrum generators $H_{k,\ell}$; multi-level generators with $\ge 3$ distinct eigenvalues require higher-dimensional dual blocks and remain an open extension. Similarly, Theorem~\ref{thm:tomo-dichotomy}(b) establishes exact $(d+1)$-vs.-$1$ separation for local full tomography at $\rho = I_d/d$ and $\ketbra{\psi}{\psi}$ under canonical weight $W = J_Q$; arbitrary intermediate mixed states in $d \ge 3$ and global Bayesian estimation lie outside the present scope.
+
+\paragraph{AI Assistance Disclosure.}
+In accordance with transparent scholarly practice, the author discloses that Google Antigravity assisted with symbolic exploration, Lean~4 proof engineering, LaTeX typesetting, and adversarial self-auditing during the preparation of this manuscript. All mathematical definitions, theorem statements, proofs, formal Lean~4 verifications, and zero-float symbolic audits were reviewed and approved by the author, who takes full responsibility for the work.
+
+\begin{thebibliography}{15}
+
+\bibitem{Helstrom1976}
+C.~W. Helstrom,
+\emph{Quantum Detection and Estimation Theory},
+Academic Press, New York (1976).
+
+\bibitem{Holevo1982}
+A.~S. Holevo,
+\emph{Probabilistic and Statistical Aspects of Quantum Theory},
+North-Holland, Amsterdam (1982); 2nd ed., Edizioni della Normale, Pisa (2011).
+
+\bibitem{BraunsteinCaves1994}
+S.~L. Braunstein and C.~M. Caves,
+Statistical distance and the geometry of quantum states,
+\emph{Phys.\ Rev.\ Lett.} \textbf{72}, 3439--3443 (1994).
+
+\bibitem{MandelstamTamm1945}
+L.~Mandelstam and I.~Tamm,
+The uncertainty relation between energy and time in non-relativistic quantum mechanics,
+\emph{J.\ Phys.\ (USSR)} \textbf{9}, 249--254 (1945).
+
+\bibitem{Uhlmann1976}
+A.~Uhlmann,
+The ``transition probability'' in the state space of a $*$-algebra,
+\emph{Rep.\ Math.\ Phys.} \textbf{9}, 273--279 (1976).
+
+\bibitem{GillMassar2000}
+R.~D. Gill and S.~Massar,
+State estimation for large ensembles,
+\emph{Phys.\ Rev.\ A} \textbf{61}, 042312 (2000).
+
+\bibitem{Matsumoto2002}
+K.~Matsumoto,
+A new approach to the Cram\'er--Rao-type bound of the pure-state model,
+\emph{J.\ Phys.\ A: Math.\ Gen.} \textbf{35}, 3111--3124 (2002).
+
+\bibitem{Luo2003}
+S.~Luo,
+Wigner--Yanase skew information and uncertainty relations,
+\emph{Phys.\ Rev.\ Lett.} \textbf{91}, 180403 (2003).
+
+\bibitem{FujiwaraImai2008}
+A.~Fujiwara and H.~Imai,
+A fibre bundle over manifolds of quantum channels and its application to quantum statistics,
+\emph{J.\ Phys.\ A: Math.\ Theor.} \textbf{41}, 255304 (2008).
+
+\bibitem{HayashiMatsumoto2008}
+M.~Hayashi and K.~Matsumoto,
+Asymptotic performance of optimal state estimation in qubit systems,
+\emph{J.\ Math.\ Phys.} \textbf{49}, 102101 (2008).
+
+\bibitem{Escher2011}
+B.~M. Escher, R.~L. de~Matos~Filho, and L.~Davidovich,
+General framework for estimating the ultimate precision limit in noisy quantum-enhanced metrology,
+\emph{Nat.\ Phys.} \textbf{7}, 406--411 (2011).
+
+\bibitem{DemkowiczDobrzanski2012}
+R.~Demkowicz-Dobrza\'nski, J.~Ko\l ody\'nski, and M.~Gu\c{t}\u{a},
+The elusive Heisenberg limit in quantum-enhanced metrology,
+\emph{Nat.\ Commun.} \textbf{3}, 1063 (2012).
+
+\bibitem{Kolodynski2013}
+J.~Ko\l ody\'nski and R.~Demkowicz-Dobrza\'nski,
+Efficient tools for quantum metrology with uncorrelated noise,
+\emph{New J.\ Phys.} \textbf{15}, 073043 (2013).
+
+\bibitem{Carollo2019}
+A.~Carollo, B.~Spagnolo, A.~A. Dubkov, and D.~Valenti,
+On quantumness in multi-parameter quantum estimation,
+\emph{J.\ Stat.\ Mech.} \textbf{2019}, 094010 (2019).
+
+\bibitem{Albarelli2019}
+F.~Albarelli, J.~F. Friel, and A.~Datta,
+Evaluating the Holevo Cram\'er--Rao bound for multiparameter quantum metrology,
+\emph{Phys.\ Rev.\ Lett.} \textbf{123}, 200503 (2019).
+
+\bibitem{DemkowiczDobrzanski2020}
+R.~Demkowicz-Dobrza\'nski, W.~G\'orecki, and M.~Gu\c{t}\u{a},
+Multi-parameter estimation beyond quantum Fisher information,
+\emph{J.\ Phys.\ A: Math.\ Theor.} \textbf{53}, 363001 (2020).
+
+\bibitem{Tsang2020}
+M.~Tsang, F.~Albarelli, and A.~Datta,
+Quantum semiparametric estimation,
+\emph{Phys.\ Rev.\ X} \textbf{10}, 031023 (2020).
+
+\bibitem{Conlon2021}
+L.~O. Conlon, J.~Suzuki, P.~K. Lam, and S.~M. Assad,
+Efficient computation of the Nagaoka--Hayashi bound for multi-parameter estimation with separable measurements,
+\emph{npj Quantum Inf.} \textbf{7}, 110 (2021).
+
+\end{thebibliography}
+
+\end{document}

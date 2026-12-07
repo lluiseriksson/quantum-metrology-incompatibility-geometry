@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "Exact Multiparameter Quantum Metrology, Spectral Incompatibility Ceilings, and Finite-N Channel-Extension Geometry"
+message: "If you use this formalization or verification code, please cite this work."
+type: software
+authors:
+  - family-names: Eriksson
+    given-names: Lluis
+    affiliation: "Independent Researcher, Östersund, Sweden"
+    email: editor@airr.science
+repository-code: "https://github.com/lluiseriksson/quantum-metrology-incompatibility-geometry"
+license: MIT
+date-released: "2026-12-07"
+keywords:
+  - quantum metrology
+  - Holevo Cramer-Rao bound
+  - Gill-Massar bound
+  - Fujiwara-Imai channel extension
+  - Wigner-Yanase skew information
+  - Lean 4
