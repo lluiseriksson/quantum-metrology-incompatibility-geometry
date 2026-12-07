@@ -300,27 +300,47 @@ theorem fujiwara_imai_ad_kkt_sos_and_n4 (N g b u : Int) (hN : 2 ≤ N) :
     let quad :=
       (4 * b - 3 * g) * u * u - 4 * (b - g) * u * b + (b - g) * b * b +
       (N - 1) * g * u * u
+    -- (1) Exact 1D SOS optimality along active line b1 = u
     den * quad - N * g * (b - g) * b * b =
       (den * u - 2 * (b - g) * b) * (den * u - 2 * (b - g) * b) ∧
+    -- (2) Unique KKT multiplier tau = (N - 2) / (2*(N - 1)) in [0, 1/2)
     0 ≤ N - 2 ∧ N - 2 < 2 * (N - 1) ∧
-    4 * b + ((4 : Int) - 4) * g = 4 * b := by
+    -- (3) Exact 2D KKT stationarity (d_u = 0, d_v = 0), active constraint b1 = u*, and strict gap a1 - a0
+    -2 * (b - g) * (den - 2 * (b - g)) + 2 * (b - g) * (N * b - (N - 2) * (b - g)) = 0 ∧
+    2 * g * (-(N - 2) * (b - g)) + (N - 2) * g * (2 * (b - g)) = 0 ∧
+    (b - g) * (den - 2 * (b - g)) + g * (-(N - 2) * (b - g)) = b * (2 * (b - g)) ∧
+    (b - g) * (den - 2 * (b - g)) * (den - 2 * (b - g)) +
+      g * ((N - 2) * (b - g)) * ((N - 2) * (b - g)) -
+      b * (2 * (b - g)) * (2 * (b - g)) = N * N * g * (b - g) * b := by
   dsimp only
-  refine ⟨by grind, by omega, by omega, by grind⟩
+  refine ⟨by grind, by omega, by omega, by grind, by grind, by grind, by grind⟩
 
 theorem fujiwara_imai_sql_dominance_all_channels
     (N a b : Int) (hN : 1 ≤ N) (ha : 0 < a) (hab : a < b) :
+    -- (1) Erasure: N^2*(b-a)/(b+(N-1)*a) < N*(b-a)/a
     N * N * (b - a) * a < N * (b - a) * (b + (N - 1) * a) ∧
+    -- (2) Dephasing: N^2*a^2/(b^2+(N-1)*(b^2-a^2)) < N*a^2/(b^2-a^2)
     N * N * (a * a) * (b * b - a * a) < N * (a * a) * (b * b + (N - 1) * (b * b - a * a)) ∧
+    -- (3) Qubit Depolarizing: 2Ns^2(N(1+s)+(1-s))/(1+3s^2+N(1-s)(1+3s)) < 2Ns^2(1+s)/((1-s)(1+3s))
+    (N * (b + a) + (b - a)) * ((b - a) * (b + 3 * a)) <
+      (b + a) * (b * b + 3 * a * a + N * (b - a) * (b + 3 * a)) ∧
+    -- (4) Amplitude Damping: 4*N^2*(b-a)/(4*b+(N-4)*a) < 4*N*(b-a)/a
     4 * N * N * (b - a) * a < 4 * N * (b - a) * (4 * b + (N - 4) * a) := by
   have hba : 0 < b - a := by omega
   have hNba : 0 < N * (b - a) := Int.mul_pos (by omega) hba
   have ha2 : 0 < a * a := Int.mul_pos ha ha
   have hNa2 : 0 < N * (a * a) := Int.mul_pos (by omega) ha2
-  refine ⟨?_, ?_, ?_⟩
+  have hb_pos : 0 < b := by omega
+  refine ⟨?_, ?_, ?_, ?_⟩
   · have hpos : 0 < N * (b - a) * (b - a) := Int.mul_pos hNba hba
     grind
   · have hpos : 0 < N * (a * a) * (a * a) := Int.mul_pos hNa2 ha2
     grind
+  · have hpos : 0 < 8 * (a * a) * b := Int.mul_pos (Int.mul_pos (by omega) ha2) hb_pos
+    have hid :
+        (b + a) * (b * b + 3 * a * a + N * (b - a) * (b + 3 * a)) -
+        (N * (b + a) + (b - a)) * ((b - a) * (b + 3 * a)) = 8 * (a * a) * b := by grind
+    omega
   · have hpos : 0 < (16 * N) * ((b - a) * (b - a)) :=
       Int.mul_pos (by omega) (Int.mul_pos hba hba)
     grind
@@ -353,15 +373,18 @@ theorem depolarizing_dual_symmetric_cancellation (wk0 wk1 wl0 wl1 u v : Int) :
   dsimp only
   grind
 
-theorem depolarizing_dual_gram_and_norms (k l s b : Int) :
+theorem depolarizing_dual_gram_and_norms (k l s b nk nl : Int) :
     let d := k + l
     let A := b - s + d * k * s
     let B := b - s + d * l * s
+    -- (1) ||w_k||^2 = c_p^2 + c_m^2 l^2 = A / (d k) (cleared by d^2 k b)
     (d * d * s + (b - s)) * k + (b - s) * l = d * A ∧
+    -- (2) ||w_l||^2 = c_p^2 + c_m^2 k^2 = B / (d l) (cleared by d^2 l b)
     (d * d * s + (b - s)) * l + (b - s) * k = d * B ∧
-    (d * d * s + (b - s)) - (b - s) = d * d * s := by
+    -- (3) Exact Gram-matrix dual symmetry (G M_W)_{12} = (G M_W)_{21} (cleared by 2*(nk + nl))
+    2 * s * nk - s * (nk + nl) = s * (nk + nl) - 2 * s * nl := by
   dsimp only
-  refine ⟨by grind, by grind, by omega⟩
+  refine ⟨by grind, by grind, by grind⟩
 
 theorem bell_state_strict_suboptimality_identity
     (k l A B x y u v : Int)
