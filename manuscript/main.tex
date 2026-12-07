@@ -85,7 +85,7 @@ Any complex projective $2$-design (mixed); $2$-basis Householder POVM (pure, $\f
 Lean Thms 7--10; SymPy \code{thm_3_1} \\
 \addlinespace[4pt]
 Theorem~\ref{thm:finite-n} (Sec.~\ref{sec:finite-n}) &
-Erasure $\frac{N^2(1-\epsilon)}{1+(N-1)\epsilon}$; Dephasing $\frac{N^2 r^2}{1+(N-1)(1-r^2)}$; Depol.\ $\frac{2Ns^2(N(1+s)+1-s)}{1+3s^2+N(1-s)(1+3s)}$; AD ($N{\ge}2$) $\frac{4N^2(1-\gamma)}{4+(N-4)\gamma}$ &
+Erasure $\frac{N^2(1-\epsilon)}{1+(N-1)\epsilon}$; Dephasing $\frac{N^2 r^2}{1+(N-1)(1-r^2)}$; Depol.\ $\frac{2N^2 s^2}{(1+s)+(N-1)(1-s)(1+2s)}$; AD ($N{\ge}2$) $\frac{4N^2(1-\gamma)}{4+(N-4)\gamma}$ &
 Exact $N{=}1$, Heisenberg $N^2$, SQL limits; AD KKT $\tau{=}\frac{N-2}{2(N-1)}$; $N{=}4$: $16(1{-}\gamma)$ &
 Lean Thms 11--17; SymPy \code{thm_4_1} \\
 \addlinespace[4pt]
@@ -275,10 +275,10 @@ F_Q\bigl(\mathrm{Deph}_r^{\otimes N}\bigr) \;\le\; \frac{N^2 r^2}{1 + (N - 1)(1 
 exact at $N=1$ ($r^2$, attained by $\ket{+}$), $r \to 1^-$ ($N^2$), and $N \to \infty$ ($N r^2/(1-r^2)$), with crossover $N^*_{\mathrm{deph}} = (1-r^2)^{-1}$.
 \item[(c)] \textbf{Qubit depolarizing channel} $\mathcal{D}_s(\rho) = s\rho + (1-s)I_2/2$ ($s \in (0,1)$):
 \begin{equation}
-F_Q\bigl(\mathcal{D}_s^{\otimes N}\bigr) \;\le\; \frac{2 N s^2\bigl(N(1 + s) + (1 - s)\bigr)}{1 + 3s^2 + N(1 - s)(1 + 3s)},
+F_Q\bigl(\mathcal{D}_s^{\otimes N}\bigr) \;\le\; \frac{2 N^2 s^2}{(1 + s) + (N - 1)(1 - s)(1 + 2s)},
 \label{eq:fi-depol}
 \end{equation}
-exact at $N=1$ ($2s^2/(1+s)$, attained by $\ket{\Phi_2}$ via Theorem~\ref{thm:ancilla-depol}(b) at $d=2, k=\ell=1$), $s \to 1^-$ ($N^2$), and $N \to \infty$ ($\frac{2 N s^2(1+s)}{(1-s)(1+3s)}$).
+exact at $N=1$ ($2s^2/(1+s)$, attained by $\ket{\Phi_2}$ via Theorem~\ref{thm:ancilla-depol}(b) at $d=2, k=\ell=1$), $s \to 1^-$ ($N^2$), and $N \to \infty$ ($\frac{2 N s^2}{(1-s)(1+2s)}$, matching the exact asymptotic channel-extension SQL ceiling~\cite{DemkowiczDobrzanski2012}), with crossover $N^*_{\mathrm{dep}} = \frac{1+s}{(1-s)(1+2s)}$. Note that~\eqref{eq:fi-erasure}, \eqref{eq:fi-dephasing}, and~\eqref{eq:fi-depol} all share the unified harmonic form $N^2 F_Q^{(1)}/\bigl(1 + (N-1)/N^*\bigr)$.
 \item[(d)] \textbf{Amplitude damping channel} $\mathrm{AD}_\gamma$ ($\gamma \in (0,1)$) \textbf{— Exact $N=1$ vs.\ $N \ge 2$ Phase Transition:}
 \begin{equation}
 F_Q\bigl(\mathrm{AD}_\gamma^{\otimes N}\bigr) \;\le\;
@@ -338,10 +338,10 @@ Every bound~\eqref{eq:fi-erasure}--\eqref{eq:fi-ad} lies strictly below its asym
       plot[domain=1:10, samples=37]
       ({0.4 + 0.6*(\x - 1)}, {3.8 * (0.64 / (1 + 0.36*(\x - 1)))});
 
-    % 4. Qubit Depolarizing s = 0.6
+    % 4. Qubit Depolarizing s = 0.6: 2*s^2 / ((1+s) + (N-1)*(1-s)*(1+2s)) = 0.72 / (1.6 + 0.88*(N-1))
     \draw[orange!85!black, very thick]
       plot[domain=1:10, samples=37]
-      ({0.4 + 0.6*(\x - 1)}, {3.8 * (0.72*(1.6*\x + 0.4) / (\x*(2.08 + \x*1.12)))});
+      ({0.4 + 0.6*(\x - 1)}, {3.8 * (0.72 / (1.6 + 0.88*(\x - 1)))});
 
     % Clean non-overlapping legend box in open upper-right quadrant
     \draw[gray!35, fill=white, rounded corners=2pt] (3.20, 1.82) rectangle (5.92, 3.22);
@@ -410,7 +410,7 @@ Every bound~\eqref{eq:fi-erasure}--\eqref{eq:fi-ad} lies strictly below its asym
 \end{figure}
 
 \begin{proof}
-We first note that for every channel below, any feasible Hermitian gauge $h = h^\dagger$ yields a valid upper bound via~\eqref{eq:fi-master}; moreover, because $h \mapsto N\norm{\alpha_h}_\infty + N(N-1)\norm{\beta_h}_\infty^2$ is convex in $h$ and invariant under the channel's $Z$-phase/Pauli covariance symmetries (conjugating $K_j \mapsto e^{-i\theta Z} K_j e^{i\theta Z}$ and, for unital channels, $X K_j X$), averaging an arbitrary Hermitian $h$ over this covariance group reduces the unrestricted optimization~\eqref{eq:fi-master} to the diagonal or block-real gauge subspace without increasing the objective.
+We first note that for every channel below, any feasible Hermitian gauge $h = h^\dagger$ yields a valid upper bound via~\eqref{eq:fi-master}. Moreover, because $h \mapsto N\norm{\alpha_h}_\infty + N(N-1)\norm{\beta_h}_\infty^2$ is convex in $h$ and invariant under the channel's covariance group---specifically $U_{\mathrm{out}} = \mathrm{diag}(e^{-i\theta}, e^{i\theta}, e^{i\chi})$ paired with $U_{\mathrm{in}} = \mathrm{diag}(e^{-i\theta}, e^{i\theta})$ and $(X \oplus 1, X)$ for the rectangular $3\times 2$ erasure Kraus operators, $e^{-i\theta Z}$-conjugation for amplitude damping, and $Z$-phase rotation, $X$-flip, and complex conjugation $K_j \mapsto K_j^*$ for dephasing and depolarizing---averaging an arbitrary Hermitian $h$ over this covariance group reduces the unrestricted optimization~\eqref{eq:fi-master} to the corresponding diagonal or block-structured subspace without increasing the objective.
 
 \emph{Part (a) (Erasure).} Take Kraus operators $K_0 = \sqrt{1-\epsilon}\,e^{-i\varphi Z/2}$, $K_1 = \sqrt{\epsilon}\,e^{-i\varphi/2}\ketbra{e}{0}$, $K_2 = \sqrt{\epsilon}\,e^{i\varphi/2}\ketbra{e}{1}$, and diagonal gauge $h = \mathrm{diag}(0, -x, x)$. Setting $y := 2x - 1$, direct evaluation gives $\tilde{\dot K}_1 = \frac{i}{2} y\sqrt{\epsilon}\ketbra{e}{0}$, $\tilde{\dot K}_2 = -\frac{i}{2} y\sqrt{\epsilon}\ketbra{e}{1}$, $4\alpha_h = \bigl[(1-\epsilon) + \epsilon y^2\bigr] I_2$, and $2\beta_h = \bigl[\epsilon y - (1-\epsilon)\bigr] Z$. Hence the objective~\eqref{eq:fi-master} becomes the exact quadratic
 \[
@@ -428,11 +428,20 @@ attained uniquely at $y^* = \frac{(N-1)(1-\epsilon)}{1+(N-1)\epsilon}$ and yield
 \]
 attained at $u^* = -Nq/(1 + (N-1)q^2)$ and yielding~\eqref{eq:fi-dephasing}.
 
-\emph{Part (c) (Qubit Depolarizing).} Write $\mathcal{D}_s$ in the canonical Pauli Kraus basis $K_0 = c_+ e^{-i\varphi Z/2}$, $K_z = c_- Z e^{-i\varphi Z/2}$, $K_x = c_- X e^{-i\varphi Z/2}$, $K_y = c_- Y e^{-i\varphi Z/2}$ with $c_+ = \sqrt{(1+3s)/4}$ and $c_- = \sqrt{(1-s)/4}$. Because $\dot K_x = -\frac{i}{2} c_- X Z = -\frac{1}{2} c_- Y$ and $\dot K_y = -\frac{i}{2} c_- Y Z = \frac{1}{2} c_- X$, choosing the Hermitian gauge block $h_{xy} = +i/2$, $h_{yx} = -i/2$ annihilates $\tilde{\dot K}_x = \dot K_x - i h_{xy} K_y = 0$ and $\tilde{\dot K}_y = \dot K_y - i h_{yx} K_x = 0$ identically. Leaving the single real parameter $h_{0z} = h_{z0} = u/2$, define $p := c_+^2 + c_-^2 = \frac{1+s}{2}$ and $q := 2 c_+ c_- = \frac{1}{2}\sqrt{(1+3s)(1-s)}$, noting the exact identity $p^2 - q^2 = s^2$. Then $4\alpha_h = \bigl((1 + u^2)p + 2uq\bigr)I_2$ and $2\beta_h = -(p + uq)Z$, and the objective satisfies (Lean Theorem~\code{fujiwara_imai_depolarizing_sos}):
+\emph{Part (c) (Qubit Depolarizing).} Write $\mathcal{D}_s$ in the canonical Pauli Kraus basis $K_0 = c_+ e^{-i\varphi Z/2}$, $K_z = c_- Z e^{-i\varphi Z/2}$, $K_x = c_- X e^{-i\varphi Z/2}$, $K_y = c_- Y e^{-i\varphi Z/2}$ with $c_+ = \sqrt{(1+3s)/4}$ and $c_- = \sqrt{(1-s)/4}$. By the covariance-twirling reduction above, the full invariant Hermitian gauge subspace is two-dimensional:
 \[
-\bigl(p + (N-1)q^2\bigr) B_{\mathrm{dep}}(u) - N\bigl(1 + (N-1)p\bigr)(p^2 - q^2) = N\Bigl(\bigl(p + (N-1)q^2\bigr) u + q\bigl(1 + (N-1)p\bigr)\Bigr)^2 \ge 0.
+h_{0z} = h_{z0} = \frac{u}{2}, \qquad h_{xy} = -h_{yx} = i\left(\frac{1}{2} + \delta\right) \qquad (u, \delta \in \mathbb{R}).
 \]
-Substituting $p = (1+s)/2$, $p^2 - q^2 = s^2$, and $p + (N-1)q^2 = \frac{1 + 3s^2 + N(1-s)(1+3s)}{4}$ yields~\eqref{eq:fi-depol}.
+Since $\dot K_x = -\frac{1}{2} c_- Y$ and $\dot K_y = +\frac{1}{2} c_- X$, direct matrix evaluation yields $\tilde{\dot K}_x = +\delta c_- Y$ and $\tilde{\dot K}_y = -\delta c_- X$. Setting $p := 1 + s$, $w := 1 - s$ (so $p + w = 2$), $q := \sqrt{(1+3s)(1-s)}$ (noting $p^2 - q^2 = 4s^2$), and $v := 2\delta$, we obtain
+\[
+4\alpha_h = \frac{1}{2}\Bigl[(1 + u^2)p + 2uq + w v^2\Bigr] I_2, \qquad
+2\beta_h = \frac{1}{2}\Bigl[-(p + uq) + w v\Bigr] Z.
+\]
+Hence $4 B_{\mathrm{dep}}(u, v) = 2N\bigl[(1 + u^2)p + 2uq + w v^2\bigr] + N(N-1)(p + uq - w v)^2$. Defining $D_1 := 2 + (N-1)w > 0$ and $D_2 := D_1 p + (N-1)q^2 = 2\bigl[(1+s) + (N-1)(1-s)(1+2s)\bigr] > 0$, this strictly convex two-variable quadratic satisfies the exact sum-of-squares identity (Lean Theorem~\code{fujiwara_imai_depolarizing_sos}):
+\[
+D_1 D_2 \cdot 4 B_{\mathrm{dep}}(u, v) - 4 N^2 D_1 (p^2 - q^2) \;=\; N D_2 w\bigl(D_1 v - (N-1)(p + uq)\bigr)^2 + 2 N\bigl(D_2 u + 2 N q\bigr)^2 \;\ge\; 0.
+\]
+Setting both squares to zero ($u^* = -2Nq/D_2$, $v^* = (N-1)(p + u^* q)/D_1$) yields the unique global minimum $B_{\mathrm{dep}}(u^*, v^*) = \frac{N^2(p^2 - q^2)}{D_2} = \frac{2 N^2 s^2}{(1+s) + (N-1)(1-s)(1+2s)}$, proving~\eqref{eq:fi-depol}. (Note that freezing $\delta = 0$ is optimal only at $N=1$ and strictly suboptimal for all $N \ge 2$.)
 
 \emph{Part (d) (Amplitude Damping).} Take $K_0 = \mathrm{diag}(1, \sqrt{1-\gamma}) e^{-i\varphi Z/2}$ and $K_1 = \sqrt{\gamma}\ketbra{0}{1} e^{-i\varphi Z/2}$ with diagonal gauge $h = \mathrm{diag}(h_0, h_1)$. Setting $u := \frac{1}{2} + h_0$ and $v := \frac{1}{2} - h_1$, we have $\alpha_h = \mathrm{diag}(a_0, a_1)$ and $\beta_h = \mathrm{diag}(b_0, b_1)$ with
 \[
@@ -444,7 +453,7 @@ For every $N \ge 2$, consider the globally convex two-variable objective $f(u,v)
 \[
 u^* := \frac{2(1-\gamma)}{4 + (N-4)\gamma}, \qquad v^* := -\frac{(N-2)(1-\gamma)}{4 + (N-4)\gamma}.
 \]
-Direct algebra (verified symbolically and in Lean Theorem~\code{fujiwara_imai_ad_kkt_sos_and_n4}) establishes: (i) $b_1(u^*, v^*) = u^* = -b_0(u^*, v^*) > 0$; (ii) $a_1(u^*, v^*) - a_0(u^*, v^*) = \frac{N^2\gamma(1-\gamma)}{(4+(N-4)\gamma)^2} > 0$, so $\max(a_0, a_1) = a_1$ strictly on an open neighborhood of $(u^*, v^*)$ where $\nabla^2 a_1 = \mathrm{diag}(2(1-\gamma), 2\gamma) \succ 0$; and (iii) the KKT stationarity condition $0 \in \nabla a_1(u^*,v^*) + 2(N-1)u^*\bigl[(1-\tau)\nabla(-b_0) + \tau\nabla b_1\bigr]$ holds identically with unique multiplier
+Direct algebra (verified symbolically and in Lean Theorem~\code{fujiwara_imai_ad_kkt_sos}) establishes: (i) $b_1(u^*, v^*) = u^* = -b_0(u^*, v^*) > 0$; (ii) $a_1(u^*, v^*) - a_0(u^*, v^*) = \frac{N^2\gamma(1-\gamma)}{(4+(N-4)\gamma)^2} > 0$, so $\max(a_0, a_1) = a_1$ strictly on an open neighborhood of $(u^*, v^*)$ where $\nabla^2 a_1 = \mathrm{diag}(2(1-\gamma), 2\gamma) \succ 0$; and (iii) the KKT stationarity condition $0 \in \nabla a_1(u^*,v^*) + 2(N-1)u^*\bigl[(1-\tau)\nabla(-b_0) + \tau\nabla b_1\bigr]$ holds identically with unique multiplier
 \[
 \tau \;=\; -\frac{v^*}{(N-1)u^*} \;=\; \frac{N - 2}{2(N - 1)} \;\in\; \bigl[0, \tfrac{1}{2}\bigr) \;\subset\; [0, 1] \qquad (\forall N \ge 2).
 \]
@@ -578,7 +587,7 @@ F_Q(\rho, H) \;\le\; 2\kappa(\rho)^2 \sum_{j \ne k}(p_j + p_k)\abs{H_{jk}}^2 \;=
 \]
 using $\Var_\rho(H) = \sum_{j \ne k} p_j\abs{H_{jk}}^2 + \sum_j p_j H_{jj}^2 - (\sum_j p_j H_{jj})^2 \ge \sum_{j \ne k} p_j\abs{H_{jk}}^2$ by Jensen's inequality (Lean Theorem~\code{qfi_variance_spectral_ceiling}).
 
-\emph{Part (b).} Along unitary evolution $\rho_t = e^{-i H t}\rho_0 e^{i H t}$, both the spectrum of $\rho_t$ (hence $\kappa(\rho_t) = \kappa(\rho_0)$) and the variance $\Var_{\rho_t}(H) = \Var_{\rho_0}(H)$ are strictly conserved. Because the Bures angle $d_B(\rho,\sigma) := \arccos\sqrt{F(\rho,\sigma)}$ is the geodesic distance of the Bures Riemannian metric $ds_B = \frac{1}{2}\sqrt{F_Q(\rho_t, H)}\,dt$~\cite{BraunsteinCaves1994,Uhlmann1976}, integrating along $t \in [0, T]$ and applying part~(a) yields
+\emph{Part (b).} Along unitary evolution $\rho_t = e^{-i H t}\rho_0 e^{i H t}$, both the spectrum of $\rho_t$ (hence $\kappa(\rho_t) = \kappa(\rho_0)$) and the variance $\Var_{\rho_t}(H) = \Var_{\rho_0}(H)$ are strictly conserved. Because the Bures angle $d_B(\rho,\sigma) := \arccos\sqrt{F(\rho,\sigma)}$ is the geodesic distance of the Bures Riemannian metric $ds_B = \frac{1}{2}\sqrt{F_Q(\rho_t, H)}\,dt$~\cite{BraunsteinCaves1994,Uhlmann1976,Taddei2013}, integrating along $t \in [0, T]$ and applying part~(a) yields
 \[
 \arccos\sqrt{F(\rho_0, \rho_T)} \;\le\; \int_0^T \frac{1}{2}\sqrt{F_Q(\rho_t, H)}\,dt \;\le\; \kappa(\rho_0)\,\Delta H_{\mathrm{std}}(\rho_0)\, T,
 \]
@@ -586,7 +595,7 @@ proving~\eqref{eq:spectral-mt}. On a mixed qubit $\rho_0 = \frac{I + r Z}{2}$ ($
 \end{proof}
 
 \begin{remark}[Exact Bures Geodesic Saturation on Mixed Qubits]
-In Theorem~\ref{thm:qfi-wy-mt}(b), on a mixed qubit $\rho_0 = \frac{I + r Z}{2}$ under $H = \frac{1}{2} X$, the instantaneous Bures speed satisfies $\frac{1}{2}\sqrt{F_Q(\rho_t, H)} = \kappa(\rho_0)\Delta H_{\mathrm{std}}(\rho_0) = r/2$ identically for all $t \ge 0$, saturating the differential speed bound at every instant and attaining equality in~\eqref{eq:spectral-mt} to first order as $T \to 0^+$ (whereas at finite $T > 0$ the unitary orbit is a circle of radius $r < 1$ inside the Bloch ball rather than a Bures geodesic, so $\arccos\sqrt{F(\rho_0,\rho_T)} = \arcsin(r\sin(T/2)) < r T/2$ strictly for $0 < r < 1$).
+In Theorem~\ref{thm:qfi-wy-mt}(b), on a mixed qubit $\rho_0 = \frac{I + r Z}{2}$ under $H = \frac{1}{2} X$, the instantaneous Bures speed satisfies $\frac{1}{2}\sqrt{F_Q(\rho_t, H)} = \kappa(\rho_0)\Delta H_{\mathrm{std}}(\rho_0) = r/2$ identically for all $t \ge 0$, saturating the differential speed bound at every instant and attaining equality in~\eqref{eq:spectral-mt} to first order as $T \to 0^+$ (whereas at finite $T > 0$ the unitary orbit is a circle of radius $r < 1$ inside the Bloch ball rather than a Bures geodesic, so $\arccos\sqrt{F(\rho_0,\rho_T)} = \arcsin(r\abs{\sin(T/2)}) < r T/2$ strictly for all $T > 0$ and $0 < r < 1$).
 \end{remark}
 
 \section{Formal Verification Architecture, Scope Boundary, and Disclosure}
@@ -671,6 +680,11 @@ The elusive Heisenberg limit in quantum-enhanced metrology,
 J.~Ko\l ody\'nski and R.~Demkowicz-Dobrza\'nski,
 Efficient tools for quantum metrology with uncorrelated noise,
 \emph{New J.\ Phys.} \textbf{15}, 073043 (2013).
+
+\bibitem{Taddei2013}
+M.~M. Taddei, B.~M. Escher, L.~Davidovich, and R.~L. de~Matos~Filho,
+Quantum speed limit for physical processes,
+\emph{Phys.\ Rev.\ Lett.} \textbf{110}, 050402 (2013).
 
 \bibitem{Carollo2019}
 A.~Carollo, B.~Spagnolo, A.~A. Dubkov, and D.~Valenti,

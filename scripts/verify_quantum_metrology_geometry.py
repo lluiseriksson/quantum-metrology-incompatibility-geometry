@@ -376,10 +376,10 @@ def verify_theorem_4_1_finite_n_fujiwara_imai() -> dict[str, str]:
     assert sp.simplify(B_deph_target.subs(N, sp.Integer(1)) - r ** 2) == 0
     assert sp.simplify(sp.limit(B_deph_target / N, N, sp.oo) - r ** 2 / (sp.Integer(1) - r ** 2)) == 0
 
-    # (c) Qubit Depolarizing channel (4 explicit 2x2 Pauli Kraus matrices, exact h_xy = +i/2, h_yx = -i/2)
+    # (c) Qubit Depolarizing channel (full 2-parameter covariance-invariant gauge u, delta)
     t_s = sp.Symbol("t_s", positive=True)
     s = sp.Integer(1) / (sp.Integer(1) + t_s)
-    u_dep = sp.Symbol("u_dep", real=True)
+    u_dep, delta_dep = sp.symbols("u_dep delta_dep", real=True)
     cp = sp.sqrt(t_s + sp.Integer(4)) / (sp.Integer(2) * sp.sqrt(t_s + sp.Integer(1)))
     cm = sp.sqrt(t_s) / (sp.Integer(2) * sp.sqrt(t_s + sp.Integer(1)))
     assert sp.simplify(cp ** 2 - (sp.Integer(1) + sp.Integer(3) * s) * sp.Rational(1, 4)) == 0
@@ -390,34 +390,40 @@ def verify_theorem_4_1_finite_n_fujiwara_imai() -> dict[str, str]:
     h_dep = sp.Matrix([
         [0, u_dep * sp.Rational(1, 2), 0, 0],
         [u_dep * sp.Rational(1, 2), 0, 0, 0],
-        [0, 0, 0, sp.I * sp.Rational(1, 2)],
-        [0, 0, -sp.I * sp.Rational(1, 2), 0],
+        [0, 0, 0, sp.I * (sp.Rational(1, 2) + delta_dep)],
+        [0, 0, -sp.I * (sp.Rational(1, 2) + delta_dep), 0],
     ])
     assert h_dep == h_dep.H
     dK_dep_t, alpha_dep, beta_dep = _kraus_alpha_beta(K_dep, dK_dep, h_dep)
-    assert dK_dep_t[2] == sp.zeros(2, 2)  # Exact annihilation of dK_x_tilde
-    assert dK_dep_t[3] == sp.zeros(2, 2)  # Exact annihilation of dK_y_tilde
+    assert sp.simplify(dK_dep_t[2] - delta_dep * cm * Y2) == sp.zeros(2, 2)
+    assert sp.simplify(dK_dep_t[3] + delta_dep * cm * X2) == sp.zeros(2, 2)
     p_d = (sp.Integer(1) + s) * sp.Rational(1, 2)
     q_s = sp.sqrt(t_s) * sp.sqrt(t_s + sp.Integer(4)) / (sp.Integer(2) * (t_s + sp.Integer(1)))
     assert sp.simplify(q_s ** 2 - (sp.Integer(1) + sp.Integer(3) * s) * (sp.Integer(1) - s) * sp.Rational(1, 4)) == 0
-    assert sp.simplify(sp.Integer(4) * alpha_dep - ((sp.Integer(1) + u_dep ** 2) * p_d + sp.Integer(2) * u_dep * q_s) * I2) == sp.zeros(2, 2)
-    assert sp.simplify(sp.Integer(2) * beta_dep + (p_d + u_dep * q_s) * Z2) == sp.zeros(2, 2)
+    assert sp.simplify(
+        sp.Integer(4) * alpha_dep
+        - ((sp.Integer(1) + u_dep ** 2) * p_d + sp.Integer(2) * u_dep * q_s + sp.Integer(2) * (sp.Integer(1) - s) * delta_dep ** 2) * I2
+    ) == sp.zeros(2, 2)
+    assert sp.simplify(
+        sp.Integer(2) * beta_dep
+        - (-(p_d + u_dep * q_s) + (sp.Integer(1) - s) * delta_dep) * Z2
+    ) == sp.zeros(2, 2)
     B_dep = sp.simplify(sp.Integer(4) * (N * alpha_dep[0, 0] + N * (N - sp.Integer(1)) * beta_dep[0, 0] ** 2))
-    u_dep_opt = sp.solve(sp.diff(B_dep, u_dep), u_dep)[0]
-    B_dep_opt = sp.simplify(B_dep.subs(u_dep, u_dep_opt))
-    B_dep_target = (
-        sp.Integer(2) * N * s ** 2 * (N * (sp.Integer(1) + s) + (sp.Integer(1) - s))
-        / (sp.Integer(1) + sp.Integer(3) * s ** 2 + N * (sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(3) * s))
+    # Solve 2x2 linear stationarity system dB/du = 0, dB/ddelta = 0 simultaneously
+    sol_dep = sp.solve([sp.diff(B_dep, u_dep), sp.diff(B_dep, delta_dep)], [u_dep, delta_dep])
+    B_dep_opt = sp.simplify(B_dep.subs(sol_dep))
+    B_dep_target = sp.Integer(2) * N ** 2 * s ** 2 / (
+        (sp.Integer(1) + s) + (N - sp.Integer(1)) * (sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(2) * s)
     )
     assert sp.simplify(B_dep_opt - B_dep_target) == 0
     assert sp.simplify(B_dep_target.subs(N, sp.Integer(1)) - sp.Integer(2) * s ** 2 / (sp.Integer(1) + s)) == 0
-    C_sql_dep = sp.Integer(2) * s ** 2 * (sp.Integer(1) + s) / ((sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(3) * s))
+    C_sql_dep = sp.Integer(2) * s ** 2 / ((sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(2) * s))
     assert sp.simplify(sp.limit(B_dep_target / N, N, sp.oo) - C_sql_dep) == 0
-    # Strict SQL dominance for depolarizing: N * C_sql_dep - B_dep_target > 0
+    # Strict SQL dominance for depolarizing: N * C_sql_dep - B_dep_target = 4 N s^4 / [(1-s)(1+2s)((1+s)+(N-1)(1-s)(1+2s))]
     dep_gap = sp.simplify(N * C_sql_dep - B_dep_target)
-    expected_dep_gap = sp.Integer(16) * N * s ** 4 / (
-        (sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(3) * s)
-        * (sp.Integer(1) + sp.Integer(3) * s ** 2 + N * (sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(3) * s))
+    expected_dep_gap = sp.Integer(4) * N * s ** 4 / (
+        (sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(2) * s)
+        * ((sp.Integer(1) + s) + (N - sp.Integer(1)) * (sp.Integer(1) - s) * (sp.Integer(1) + sp.Integer(2) * s))
     )
     assert sp.simplify(dep_gap - expected_dep_gap) == 0
 

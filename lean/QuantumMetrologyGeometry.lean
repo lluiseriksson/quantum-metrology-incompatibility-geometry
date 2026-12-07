@@ -276,11 +276,16 @@ theorem fujiwara_imai_dephasing_sos (N q u : Int) :
   dsimp only
   grind
 
-theorem fujiwara_imai_depolarizing_sos (N p q u : Int) :
-    let den := p + (N - 1) * q * q
-    let obj := N * ((1 + u * u) * p + 2 * u * q) + N * (N - 1) * (p + u * q) * (p + u * q)
-    den * obj - N * (1 + (N - 1) * p) * (p * p - q * q) =
-      N * (den * u + q * (1 + (N - 1) * p)) * (den * u + q * (1 + (N - 1) * p)) := by
+theorem fujiwara_imai_depolarizing_sos (N b p q u v : Int) :
+    let w := 2 * b - p
+    let D1 := 2 * b + (N - 1) * w
+    let D2 := D1 * p + (N - 1) * q * q
+    let obj :=
+      2 * N * b * ((1 + u * u) * p + 2 * u * q + w * v * v) +
+      N * (N - 1) * (p + u * q - w * v) * (p + u * q - w * v)
+    D1 * D2 * obj - 4 * N * N * b * b * D1 * (p * p - q * q) =
+      N * D2 * w * (D1 * v - (N - 1) * (p + u * q)) * (D1 * v - (N - 1) * (p + u * q)) +
+      2 * N * b * (D2 * u + 2 * N * b * q) * (D2 * u + 2 * N * b * q) := by
   dsimp only
   grind
 
@@ -295,7 +300,7 @@ theorem fujiwara_imai_ad_n1_phase_separation (t b : Int) (ht : 0 < t) (htb : t <
   · grind
   · exact Int.mul_pos (by omega) (by omega)
 
-theorem fujiwara_imai_ad_kkt_sos_and_n4 (N g b u : Int) (hN : 2 ≤ N) :
+theorem fujiwara_imai_ad_kkt_sos (N g b u : Int) (hN : 2 ≤ N) :
     let den := 4 * b + (N - 4) * g
     let quad :=
       (4 * b - 3 * g) * u * u - 4 * (b - g) * u * b + (b - g) * b * b +
@@ -321,25 +326,23 @@ theorem fujiwara_imai_sql_dominance_all_channels
     N * N * (b - a) * a < N * (b - a) * (b + (N - 1) * a) ∧
     -- (2) Dephasing: N^2*a^2/(b^2+(N-1)*(b^2-a^2)) < N*a^2/(b^2-a^2)
     N * N * (a * a) * (b * b - a * a) < N * (a * a) * (b * b + (N - 1) * (b * b - a * a)) ∧
-    -- (3) Qubit Depolarizing: 2Ns^2(N(1+s)+(1-s))/(1+3s^2+N(1-s)(1+3s)) < 2Ns^2(1+s)/((1-s)(1+3s))
-    (N * (b + a) + (b - a)) * ((b - a) * (b + 3 * a)) <
-      (b + a) * (b * b + 3 * a * a + N * (b - a) * (b + 3 * a)) ∧
+    -- (3) Qubit Depolarizing: 2N^2 s^2 / ((1+s) + (N-1)(1-s)(1+2s)) < 2N s^2 / ((1-s)(1+2s))
+    N * (b - a) * (b + 2 * a) < b * (b + a) + (N - 1) * (b - a) * (b + 2 * a) ∧
     -- (4) Amplitude Damping: 4*N^2*(b-a)/(4*b+(N-4)*a) < 4*N*(b-a)/a
     4 * N * N * (b - a) * a < 4 * N * (b - a) * (4 * b + (N - 4) * a) := by
   have hba : 0 < b - a := by omega
   have hNba : 0 < N * (b - a) := Int.mul_pos (by omega) hba
   have ha2 : 0 < a * a := Int.mul_pos ha ha
   have hNa2 : 0 < N * (a * a) := Int.mul_pos (by omega) ha2
-  have hb_pos : 0 < b := by omega
   refine ⟨?_, ?_, ?_, ?_⟩
   · have hpos : 0 < N * (b - a) * (b - a) := Int.mul_pos hNba hba
     grind
   · have hpos : 0 < N * (a * a) * (a * a) := Int.mul_pos hNa2 ha2
     grind
-  · have hpos : 0 < 8 * (a * a) * b := Int.mul_pos (Int.mul_pos (by omega) ha2) hb_pos
+  · have hpos : 0 < 2 * (a * a) := Int.mul_pos (by omega) ha2
     have hid :
-        (b + a) * (b * b + 3 * a * a + N * (b - a) * (b + 3 * a)) -
-        (N * (b + a) + (b - a)) * ((b - a) * (b + 3 * a)) = 8 * (a * a) * b := by grind
+        (b * (b + a) + (N - 1) * (b - a) * (b + 2 * a)) -
+        N * (b - a) * (b + 2 * a) = 2 * (a * a) := by grind
     omega
   · have hpos : 0 < (16 * N) * ((b - a) * (b - a)) :=
       Int.mul_pos (by omega) (Int.mul_pos hba hba)

@@ -17,7 +17,7 @@ open QuantumMetrologyGeometry
 #print axioms fujiwara_imai_depolarizing_sos
 #print axioms fujiwara_imai_depolarizing_pq_identity
 #print axioms fujiwara_imai_ad_n1_phase_separation
-#print axioms fujiwara_imai_ad_kkt_sos_and_n4
+#print axioms fujiwara_imai_ad_kkt_sos
 #print axioms fujiwara_imai_sql_dominance_all_channels
 #print axioms depolarizing_no_ancilla_variance_bound
 #print axioms depolarizing_primal_cauchy_schwarz_opt
